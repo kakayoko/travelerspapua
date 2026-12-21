@@ -1,0 +1,526 @@
+{
+  "catalog": {
+    "trips": [
+      {
+        "id": "trip-piaynemo-wayag",
+        "slug": "piaynemo-wayag-classic",
+        "title": {
+          "id": "Piaynemo, Telaga Bintang & Wayag Explorer",
+          "en": "Piaynemo, Star Lagoon & Wayag Explorer",
+          "de": "Piaynemo, Sternenlagune & Wayag Explorer",
+          "ja": "ピアイネモ・スターラグーン・ワヤグ周遊ツアー"
+        },
+        "location": "Piaynemo · Wayag · Arborek",
+        "durationLabel": {
+          "id": "4 Hari 3 Malam",
+          "en": "4 Days 3 Nights",
+          "de": "4 Tage 3 Nächte",
+          "ja": "3泊4日"
+        },
+        "nights": 3,
+        "priceIdr": 6850000,
+        "maxGuests": 10,
+        "featured": true,
+        "routeStyle": "photo",
+        "imageUrl": "/src/assets/images/trip_piaynemo_speedboat_1797865959373.jpg",
+        "summary": {
+          "id": "Perjalanan ikonik menggunakan speedboat cepat melintasi gugusan karst Piaynemo, laguna biru Wayag, pasir timbul, serta desa wisata Arborek.",
+          "en": "Our flagship speedboat expedition across Piaynemo karst viewpoints, Wayag emerald lagoons, shifting sandbars, and Arborek cultural village.",
+          "de": "Unsere klassische Speedboot-Expedition zu den Karstfelsen von Piaynemo, den Lagunen von Wayag, Sandbänken und dem Dorf Arborek.",
+          "ja": "高速ボートでピアイネモ展望台、ワヤグのラグーン、砂州、アルボレク村を巡る定番ツアー。"
+        },
+        "highlights": [
+          "Puncak Piaynemo & Telaga Bintang",
+          "Snorkeling di Melissa’s Garden",
+          "Laguna Wayag & pos hiu karang",
+          "Pasir Timbul & Kampung Arborek"
+        ],
+        "includes": [
+          "Speedboat twin-engine & bahan bakar",
+          "Homestay tepi laut (3 malam)",
+          "Makan 3x sehari, air mineral & kopi Papua",
+          "Alat snorkeling lengkap & pelampung",
+          "Pemandu lokal berbahasa Indonesia / Inggris"
+        ],
+        "excludes": [
+          "Tiket pesawat ke Sorong (SOQ)",
+          "Tarif Layanan Pemeliharaan Lingkungan (TLPL / PIN)",
+          "Pengeluaran pribadi & tips kru"
+        ],
+        "itinerary": [
+          {
+            "day": 1,
+            "title": {
+              "id": "Sorong – Waisai – Arborek",
+              "en": "Sorong – Waisai – Arborek",
+              "de": "Sorong – Waisai – Arborek",
+              "ja": "ソロン – ワイサイ – アルボレク"
+            },
+            "description": {
+              "id": "Penjemputan di Pelabuhan Sorong, penyeberangan ke Waisai, check-in homestay di Pulau Arborek dan snorkeling sore di dermaga.",
+              "en": "Harbor pickup in Sorong, ferry crossing to Waisai, check-in at Arborek Island homestay, and sunset house-reef snorkeling.",
+              "de": "Abholung am Hafen Sorong, Überfahrt nach Waisai, Check-in im Homestay auf Arborek und Schnorcheln am Hausriff.",
+              "ja": "ソロン港お迎え、ワイサイ経由でアルボレク島ホームステイへチェックイン後、桟橋周辺でシュノーケリング。"
+            }
+          },
+          {
+            "day": 2,
+            "title": {
+              "id": "Piaynemo – Telaga Bintang – Melissa’s Garden",
+              "en": "Piaynemo – Star Lagoon – Melissa’s Garden",
+              "de": "Piaynemo – Sternenlagune – Melissa’s Garden",
+              "ja": "ピアイネモ – スターラグーン – メリッサズガーデン"
+            },
+            "description": {
+              "id": "Pendakian ringan ke dek kayu Piaynemo, foto panorama Telaga Bintang, makan siang di pulau, lalu snorkeling di taman karang terbaik.",
+              "en": "Morning trek to Piaynemo viewpoint, Star Lagoon overlook, island beach lunch, and coral reef snorkeling at Melissa’s Garden.",
+              "de": "Morgenwanderung zum Aussichtspunkt Piaynemo, Blick auf die Sternenlagune, Mittagessen am Strand und Schnorcheln bei Melissa’s Garden.",
+              "ja": "ピアイネモ展望台とスターラグーン観光後、島で昼食をとりメリッサズガーデンでサンゴ鑑賞。"
+            }
+          },
+          {
+            "day": 3,
+            "title": {
+              "id": "Ekspedisi Kepulauan Wayag",
+              "en": "Wayag Islands Expedition",
+              "de": "Expedition nach Wayag",
+              "ja": "ワヤグ諸島エクスカーション"
+            },
+            "description": {
+              "id": "Berlayar ke utara menuju ikon Raja Ampat, mendaki bukit karst Wayag 1 & 2, serta berinteraksi dengan anakan hiu di laguna dangkal.",
+              "en": "Cruise north to the iconic Wayag karst peaks, hike Ridge 1 & 2, and observe gentle baby reef sharks in shallow turquoise water.",
+              "de": "Fahrt nach Norden zu den berühmten Karstinseln von Wayag, Wanderung zu den Aussichtspunkten und Besuch der Riffhai-Lagune.",
+              "ja": "北部の象徴ワヤグ諸島へクルーズ。カルスト展望台登山と浅瀬のサメ観察を楽しめます。"
+            }
+          },
+          {
+            "day": 4,
+            "title": {
+              "id": "Pasir Timbul – Waisai – Sorong",
+              "en": "Sandbar – Waisai – Sorong",
+              "de": "Sandbank – Waisai – Sorong",
+              "ja": "砂州 – ワイサイ – ソロン"
+            },
+            "description": {
+              "id": "Singgah di hamparan pasir putih tengah laut saat air surut sebelum kembali menuju Pelabuhan Waisai dan kapal cepat ke Sorong.",
+              "en": "Morning stop at the low-tide ocean sandbar before heading back to Waisai Harbor for the afternoon express ferry to Sorong.",
+              "de": "Stopp an der weißen Sandbank bei Ebbe vor der Rückfahrt nach Waisai und Fähre nach Sorong.",
+              "ja": "干潮時の白い砂州へ立ち寄ってからワイサイ港経由でソロンへ戻ります。"
+            }
+          }
+        ]
+      },
+      {
+        "id": "trip-misool-south",
+        "slug": "misool-marine-sanctuary",
+        "title": {
+          "id": "Misool Selatan & Laguna Dafalen",
+          "en": "South Misool & Dafalen Lagoon",
+          "de": "Süd-Misool & Dafalen-Lagune",
+          "ja": "南ミソール & ダファレン・ラグーン"
+        },
+        "location": "Yellu · Dafalen · Balbulol",
+        "durationLabel": {
+          "id": "5 Hari 4 Malam",
+          "en": "5 Days 4 Nights",
+          "de": "5 Tage 4 Nächte",
+          "ja": "4泊5日"
+        },
+        "nights": 4,
+        "priceIdr": 8900000,
+        "maxGuests": 8,
+        "featured": false,
+        "routeStyle": "misool",
+        "imageUrl": "/src/assets/images/diving_macro_coral_wall_1797865959293.jpg",
+        "summary": {
+          "id": "Menjelajahi selatan Raja Ampat yang tenang: Puncak Dafalen (Love Lagoon), Danau Ubur-ubur tanpa sengat, lukisan dinding prasejarah, dan Balbulol.",
+          "en": "Journey deep into tranquil South Raja Ampat: Love Lagoon, stingless jellyfish lake, ancient cliff rock art, and Balbulol emerald towers.",
+          "de": "Entdecken Sie den ruhigen Süden von Raja Ampat: Love Lagoon, ungiftiger Quallensee, prähistorische Felsmalereien und Balbulol.",
+          "ja": "静かな南部ミソール島へ。ハート型ラグーン、毒のないクラゲ湖、古代岩絵を巡ります。"
+        },
+        "highlights": [
+          "Puncak Dafalen & Love Lagoon",
+          "Danau Ubur-ubur Lenmakana",
+          "Balbulol & Goa Putri Termenung",
+          "Snorkeling Nudi Rock & Karang Yilliet"
+        ],
+        "includes": [
+          "Transport speedboat privat lintas Misool",
+          "Homestay tepi laut di Kampung Yellu / Harapan Jaya",
+          "Makan 3x sehari & camilan sore",
+          "Dokumentasi kamera bawah air",
+          "Tiket masuk lokal kampung adat"
+        ],
+        "excludes": [
+          "Tiket pesawat ke Sorong (SOQ)",
+          "PIN Konservasi Raja Ampat",
+          "Perlengkapan diving pribadi"
+        ],
+        "itinerary": [
+          {
+            "day": 1,
+            "title": {
+              "id": "Sorong – Pelabuhan Yellu Misool",
+              "en": "Sorong – Yellu Harbor Misool",
+              "de": "Sorong – Hafen Yellu Misool",
+              "ja": "ソロン – ミソール島イェル港"
+            },
+            "description": {
+              "id": "Berangkat pagi dari Sorong menuju Misool selatan, santai sore di tepi dermaga kayu Yellu.",
+              "en": "Morning express boat from Sorong to South Misool with a relaxed sunset at Yellu wooden pier.",
+              "de": "Morgenüberfahrt von Sorong nach Süd-Misool mit entspanntem Sonnenuntergang am Steg von Yellu.",
+              "ja": "朝ソロンを出発し南ミソールへ。夕方はイェル桟橋でゆったり過ごします。"
+            }
+          },
+          {
+            "day": 2,
+            "title": {
+              "id": "Harfat Peak – Love Lagoon – Danau Ubur-ubur",
+              "en": "Harfat Peak – Love Lagoon – Jellyfish Lake",
+              "de": "Harfat Peak – Love Lagoon – Quallensee",
+              "ja": "ハルファット展望台 – ラブラグーン – クラゲ湖"
+            },
+            "description": {
+              "id": "Menyusuri tebing karst ikonik Misool dan berenang tenang bersama ribuan ubur-ubur jinak di Lenmakana.",
+              "en": "Climb Harfat ridge overlooking emerald bays and float gently in the stingless jellyfish sanctuary.",
+              "de": "Aufstieg zum Harfat-Aussichtspunkt und ruhiges Schnorcheln im ungiftigen Quallensee.",
+              "ja": "絶景のハルファット峰に登り、無毒のクラゲ湖で泳ぐ貴重な体験。"
+            }
+          },
+          {
+            "day": 3,
+            "title": {
+              "id": "Balbulol – Nudi Rock – Lukisan Tebing",
+              "en": "Balbulol – Nudi Rock – Ancient Cliff Art",
+              "de": "Balbulol – Nudi Rock – Felsmalereien",
+              "ja": "バルブロル – 古代岩絵"
+            },
+            "description": {
+              "id": "Menjelajahi labirin batu kapur Balbulol dan melihat cap tangan merah berusia ribuan tahun di tebing karang.",
+              "en": "Navigate limestone arches at Balbulol and visit millennia-old red handprints painted on sea cliffs.",
+              "de": "Bootsfahrt durch die Kalksteinbögen von Balbulol und Besichtigung jahrtausendealter Felsmalereien.",
+              "ja": "石灰岩の奇岩バルブロルを巡り、断崖に残る古代の手形岩絵を見学。"
+            }
+          },
+          {
+            "day": 4,
+            "title": {
+              "id": "Karang Yilliet & Yapap Lagoon",
+              "en": "Yilliet Reef & Yapap Lagoon",
+              "de": "Yilliet-Riff & Yapap-Lagune",
+              "ja": "イリエット礁 & ヤパップラグーン"
+            },
+            "description": {
+              "id": "Snorkeling santai di air jernih Yapap yang dikelilingi terumbu lembut berwarna-warni.",
+              "en": "Calm lagoon swimming at Yapap surrounded by colorful soft coral gardens.",
+              "de": "Entspanntes Schwimmen und Schnorcheln zwischen bunten Weichkorallen in Yapap.",
+              "ja": "色鮮やかなソフトコーラルに囲まれたヤパップの静かな海でシュノーケリング。"
+            }
+          },
+          {
+            "day": 5,
+            "title": {
+              "id": "Kembali ke Sorong",
+              "en": "Return to Sorong",
+              "de": "Rückfahrt nach Sorong",
+              "ja": "ソロンへ帰港"
+            },
+            "description": {
+              "id": "Sarapan di homestay, penyeberangan kembali ke Sorong dan antar ke hotel atau bandara.",
+              "en": "Breakfast overlooking the cove followed by the crossing back to Sorong harbor and transfer.",
+              "de": "Frühstück mit Meerblick, Überfahrt nach Sorong und Transfer zum Hotel oder Flughafen.",
+              "ja": "朝食後、船でソロンへ戻りホテルまたは空港へお送りします。"
+            }
+          }
+        ]
+      },
+      {
+        "id": "trip-kabui-weekend",
+        "slug": "kabui-bay-manta-escape",
+        "title": {
+          "id": "Teluk Kabui, Friwen & Manta Weekend",
+          "en": "Kabui Bay, Friwen & Manta Weekend",
+          "de": "Kabui-Bucht, Friwen & Manta Kurztrip",
+          "ja": "カブイ湾・フリウェン・マンタ 2泊3日"
+        },
+        "location": "Kabui Bay · Friwen · Pulau Kri",
+        "durationLabel": {
+          "id": "3 Hari 2 Malam",
+          "en": "3 Days 2 Nights",
+          "de": "3 Tage 2 Nächte",
+          "ja": "2泊3日"
+        },
+        "nights": 2,
+        "priceIdr": 4250000,
+        "maxGuests": 12,
+        "featured": false,
+        "routeStyle": "kabui",
+        "imageUrl": "/src/assets/images/hero_raja_ampat_wayag_1797865956252.jpg",
+        "summary": {
+          "id": "Pilihan singkat paling efisien dari Sorong untuk menyaksikan batu pensil Teluk Kabui, dinding karang Friwen Wall, dan burung Cenderawasih.",
+          "en": "Ideal short escape from Sorong covering Kabui Bay’s Pencil Rock, Friwen coral wall, and dawn Bird of Paradise watching.",
+          "de": "Ideale Kurzreise ab Sorong zur Kabui-Bucht, der Korallenwand Friwen Wall und Paradiesvögeln im Morgengrauen.",
+          "ja": "ソロンから手軽に参加できる2泊3日プラン。カブイ湾、フリウェンウォール、極楽鳥観察を満喫。"
+        },
+        "highlights": [
+          "Batu Pensil & The Passage",
+          "Snorkeling Friwen Wall & Yenbuba",
+          "Trekking pagi Cenderawasih",
+          "Bermalam di atas air Pulau Kri"
+        ],
+        "includes": [
+          "Transportasi kapal lokal cepat",
+          "2 malam homestay Pulau Kri",
+          "Makan lengkap & kopi sore",
+          "Pemandu trekking Cenderawasih"
+        ],
+        "excludes": [
+          "Tiket pesawat ke Sorong",
+          "PIN Konservasi",
+          "Belanja suvenir lokal"
+        ],
+        "itinerary": [
+          {
+            "day": 1,
+            "title": {
+              "id": "Sorong – Waisai – Friwen Wall",
+              "en": "Sorong – Waisai – Friwen Wall",
+              "de": "Sorong – Waisai – Friwen Wall",
+              "ja": "ソロン – ワイサイ – フリウェンウォール"
+            },
+            "description": {
+              "id": "Penyeberangan pagi, makan siang di Friwen Beach, lalu snorkeling dinding karang Friwen.",
+              "en": "Morning ferry crossing, beach lunch at Friwen, and coral wall snorkeling.",
+              "de": "Morgenfähre, Strand-Mittagessen auf Friwen und Schnorcheln an der Riffwand.",
+              "ja": "午前の船で渡島し、フリウェンビーチで昼食とリーフウォールでのシュノーケリング。"
+            }
+          },
+          {
+            "day": 2,
+            "title": {
+              "id": "Cenderawasih – Teluk Kabui – Pulau Kri",
+              "en": "Bird of Paradise – Kabui Bay – Kri Island",
+              "de": "Paradiesvogel – Kabui-Bucht – Insel Kri",
+              "ja": "極楽鳥観察 – カブイ湾 – クリ島"
+            },
+            "description": {
+              "id": "Berangkat subuh melihat tarian Cenderawasih Merah lalu menyusuri selat sempit Teluk Kabui hingga sore.",
+              "en": "Dawn trek for Red Bird of Paradise displays followed by cruising through Kabui Bay karst channels.",
+              "de": "Frühmorgendliche Wanderung zu den Paradiesvögeln und Bootsfahrt durch die Kabui-Bucht.",
+              "ja": "早朝にアカフウチョウ観察、その後カブイ湾の狭い水路をボートで巡ります。"
+            }
+          },
+          {
+            "day": 3,
+            "title": {
+              "id": "Yenbuba – Kembali ke Sorong",
+              "en": "Yenbuba Jetty – Return to Sorong",
+              "de": "Yenbuba-Steg – Rückfahrt Sorong",
+              "ja": "イェンブバ桟橋 – ソロン帰港"
+            },
+            "description": {
+              "id": "Sesi snorkeling terakhir di bawah dermaga Yenbuba yang penuh ikan karang sebelum kapal pulang pukul 14:00.",
+              "en": "Final morning snorkel beneath Yenbuba jetty before catching the 14:00 return ferry to Sorong.",
+              "de": "Letztes Schnorcheln am Steg von Yenbuba vor der Fähre zurück nach Sorong um 14:00 Uhr.",
+              "ja": "魚影の濃いイェンブバ桟橋で泳いだ後、14時発の船でソロンへ戻ります。"
+            }
+          }
+        ]
+      }
+    ],
+    "homestays": [
+      {
+        "id": "home-kri-overwater",
+        "title": {
+          "id": "Kri Reef Overwater Homestay",
+          "en": "Kri Reef Overwater Homestay",
+          "de": "Kri Reef Überwasser-Homestay",
+          "ja": "クリ・リーフ水上ホームステイ"
+        },
+        "island": "Pulau Kri",
+        "typeLabel": {
+          "id": "Bungalow Atas Air",
+          "en": "Overwater Bungalow",
+          "de": "Überwasser-Bungalow",
+          "ja": "水上バンガロー"
+        },
+        "pricePerNightIdr": 950000,
+        "capacity": 3,
+        "imageUrl": "/src/assets/images/homestay_overwater_bungalow_1797865958978.jpg",
+        "summary": {
+          "id": "Bungalow kayu ulin beratap daun sagu yang berdiri tepat di atas terumbu karang dangkal Pulau Kri. Turun tangga langsung berenang di air jernih.",
+          "en": "Hand-built Papuan timber bungalow with sago-palm roof directly above Kri Island’s living house reef. Swim straight from your porch steps.",
+          "de": "Traditioneller Holzbungalow mit Sagopalmendach direkt über dem Korallenriff der Insel Kri mit eigenem Wasserzugang.",
+          "ja": "クリ島のサンゴ礁の真上に建つ伝統的木造水上バンガロー。階段からそのまま海へ入れます。"
+        },
+        "amenities": [
+          "Makan 3x sehari (ikan segar & sayur lokal)",
+          "Tangga langsung ke terumbu karang",
+          "Kasur kelambu & kipas angin",
+          "Listrik tenaga surya 24 jam (lampu & cas)",
+          "Kamar mandi bersih air tawar"
+        ],
+        "mealsIncluded": true
+      },
+      {
+        "id": "home-arborek-beach",
+        "title": {
+          "id": "Arborek Palm Beach Bungalow",
+          "en": "Arborek Palm Beach Bungalow",
+          "de": "Arborek Strand-Bungalow",
+          "ja": "アルボレク・ビーチバンガロー"
+        },
+        "island": "Pulau Arborek",
+        "typeLabel": {
+          "id": "Bungalow Tepi Pantai",
+          "en": "Beachfront Bungalow",
+          "de": "Strand-Bungalow",
+          "ja": "ビーチフロント"
+        },
+        "pricePerNightIdr": 820000,
+        "capacity": 4,
+        "imageUrl": "/src/assets/images/homestay_beachfront_villa_1797865957317.jpg",
+        "summary": {
+          "id": "Pondok tepi pasir putih yang rindang di bawah pohon kelapa Pulau Arborek, hanya 2 menit jalan kaki menuju dermaga snorkeling & pusat kerajinan noken.",
+          "en": "Shaded wooden porch steps from Arborek’s white-sand shore, two minutes’ walk from the snorkeling jetty and local weaving village.",
+          "de": "Schattiger Bungalow direkt am weißen Sandstrand von Arborek, nur zwei Minuten vom Schnorchel-Steg entfernt.",
+          "ja": "ヤシの木陰に佇む白砂のビーチバンガロー。桟橋や伝統工芸の村へ徒歩2分。"
+        },
+        "amenities": [
+          "Makan pagi, siang & malam khas Papua",
+          "Teras kayu menghadap laut & hammock",
+          "Akses jalan kaki ke dermaga Arborek",
+          "Kamar mandi dalam sederhana",
+          "Kopi, teh & air minum isi ulang gratis"
+        ],
+        "mealsIncluded": true
+      }
+    ],
+    "diving": [
+      {
+        "id": "dive-manta-cape-kri",
+        "title": {
+          "id": "Manta Sandy & Cape Kri Drift",
+          "en": "Manta Sandy & Cape Kri Drift",
+          "de": "Manta Sandy & Cape Kri Strömungstauchen",
+          "ja": "マンタサンディ & ケープクリ ドリフトダイブ"
+        },
+        "site": "Selat Dampier",
+        "level": "Open Water / Advanced",
+        "divesCount": 3,
+        "maxDepthMeters": 28,
+        "priceIdr": 2650000,
+        "imageUrl": "/src/assets/images/diving_manta_coral_reef_1797865957885.jpg",
+        "summary": {
+          "id": "Paket 3 kali selam per hari menuju cleaning station pari manta serta situs rekor jumlah spesies ikan dunia di ujung Cape Kri.",
+          "en": "Full-day 3-dive boat charter to the Manta Sandy cleaning station and world-record biodiversity reef slopes of Cape Kri.",
+          "de": "Ganztags-Bootstour mit 3 Tauchgängen zur Putzerstation Manta Sandy und zum artenreichen Riff am Cape Kri.",
+          "ja": "マンタのクリーニングステーションと世界有数の魚種密度を誇るケープクリを巡る3ダイブプラン。"
+        },
+        "highlights": [
+          "Pari manta karang & oseanik",
+          "Sekolah barakuda & kuwe besar",
+          "Divemaster bersertifikat lokal",
+          "Maksimal 4 penyelam per pemandu"
+        ],
+        "gearIncluded": true
+      },
+      {
+        "id": "dive-melissa-wall",
+        "title": {
+          "id": "Melissa’s Garden & Fam Coral Wall",
+          "en": "Melissa’s Garden & Fam Coral Wall",
+          "de": "Melissa’s Garden & Fam Korallenwand",
+          "ja": "メリッサズガーデン & ファム島リーフウォール"
+        },
+        "site": "Kepulauan Fam",
+        "level": "All Certified Divers",
+        "divesCount": 2,
+        "maxDepthMeters": 24,
+        "priceIdr": 2250000,
+        "imageUrl": "/src/assets/images/diving_macro_coral_wall_1797865959293.jpg",
+        "summary": {
+          "id": "Nikmati kipas laut raksasa, karang meja tak terhitung, dan jarak pandang jernih di salah satu taman karang paling ikonik di dunia.",
+          "en": "Float past towering sea fans, endless staghorn gardens, and vibrant reef fish along the Fam archipelago drop-offs.",
+          "de": "Schweben Sie vorbei an riesigen Gorgonien, endlosen Steinkorallen und Schwärmen bunter Rifffische.",
+          "ja": "巨大なウミウチワと無数のテーブルサンゴが広がるファム諸島の絶景ウォールダイブ。"
+        },
+        "highlights": [
+          "Visibilitas rata-rata 20–30 meter",
+          "Foto makro pygmy seahorse & wobbegong",
+          "Makan siang hangat di atas kapal",
+          "Briefing keselamatan & oksigen di kapal"
+        ],
+        "gearIncluded": true
+      }
+    ],
+    "promo": {
+      "enabled": true,
+      "tripId": "trip-piaynemo-wayag",
+      "title": {
+        "id": "Promo Musim Cerah: Piaynemo & Wayag 4H3M",
+        "en": "Clear Season Offer: 4D3N Piaynemo & Wayag",
+        "de": "Saison-Angebot: 4T3N Piaynemo & Wayag",
+        "ja": "ベストシーズン割引：ピアイネモ＆ワヤグ3泊4日"
+      },
+      "subtitle": {
+        "id": "Hemat 12% untuk pemesanan grup minimal 2 orang dengan bonus dokumentasi drone & snorkeling gear lengkap.",
+        "en": "Save 12% on bookings for 2+ guests, including complimentary drone highlights and full snorkel gear.",
+        "de": "Sparen Sie 12% ab 2 Personen inklusive Drohnenaufnahmen und kompletter Schnorchelausrüstung.",
+        "ja": "2名様以上のご予約で12%割引。ドローン空撮データとシュノーケルセットを無料で進呈します。"
+      },
+      "discountPercent": 12,
+      "validUntil": "2027-03-31",
+      "imageUrl": "/src/assets/images/trip_piaynemo_speedboat_1797865959373.jpg",
+      "ctaLabel": {
+        "id": "Klaim Promo & Pesan",
+        "en": "Claim Offer & Book",
+        "de": "Angebot sichern",
+        "ja": "割引で予約する"
+      }
+    }
+  },
+  "bookings": [
+    {
+      "id": "bk-seed-1",
+      "code": "TEP-2026-4108",
+      "category": "trip",
+      "itemId": "trip-piaynemo-wayag",
+      "itemTitle": "Piaynemo, Telaga Bintang & Wayag Explorer",
+      "guestName": "Hannah Mueller",
+      "email": "hannah.mueller@example.de",
+      "phone": "+491704567891",
+      "nationality": "Germany",
+      "checkInDate": "2027-01-18",
+      "guests": 2,
+      "nights": 3,
+      "totalIdr": 13700000,
+      "totalUsd": 867,
+      "notes": "Arriving at SOQ at 06:30 via Batik Air.",
+      "status": "confirmed",
+      "language": "de",
+      "createdAt": "2026-12-18T08:20:00.000Z"
+    },
+    {
+      "id": "bk-seed-2",
+      "code": "TEP-2026-4192",
+      "category": "homestay",
+      "itemId": "home-kri-overwater",
+      "itemTitle": "Kri Reef Overwater Homestay",
+      "guestName": "Dimas Pratama",
+      "email": "dimas.pratama@example.id",
+      "phone": "+6281298765432",
+      "nationality": "Indonesia",
+      "checkInDate": "2027-02-04",
+      "guests": 2,
+      "nights": 4,
+      "totalIdr": 7600000,
+      "totalUsd": 481,
+      "notes": "Mohon siapkan antar-jemput kapal dari Dermaga Waisai.",
+      "status": "pending",
+      "language": "id",
+      "createdAt": "2026-12-20T14:05:00.000Z"
+    }
+  ],
+  "adminCredential": null
+}

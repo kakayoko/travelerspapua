@@ -1,0 +1,6 @@
+{
+  "name": "travelespapua.com — Raja Ampat Travel",
+  "description": "Website travel khusus Raja Ampat lengkap dengan informasi homestay, paket diving, paket trip dengan popup detail, booking online, multi-bahasa, serta panel admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
