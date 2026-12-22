@@ -1,4 +1,4 @@
-import type { Currency, ItemCategory, Language } from '../types';
+import type { Currency, ItemCategory, Language, PopupPromo } from '../types';
 
 export const IDR_PER_USD = 15800;
 export const IDR_PER_EUR = 17200;
@@ -16,6 +16,34 @@ export interface BookingValidationInput {
 export interface BookingValidationResult {
   valid: boolean;
   errors: Record<string, string>;
+}
+
+export function getLocalDateIso(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidIsoDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const parsed = new Date(Date.UTC(y, m - 1, d));
+  return (
+    parsed.getUTCFullYear() === y &&
+    parsed.getUTCMonth() === m - 1 &&
+    parsed.getUTCDate() === d
+  );
+}
+
+export function isPromoActive(
+  promo: Pick<PopupPromo, 'enabled' | 'validUntil'>,
+  todayIso: string = getLocalDateIso()
+): boolean {
+  if (!promo.enabled) return false;
+  if (!promo.validUntil) return true;
+  if (!isValidIsoDate(promo.validUntil)) return false;
+  return promo.validUntil >= todayIso;
 }
 
 export function calculateBookingTotal(params: {
@@ -107,24 +135,26 @@ export function validateBookingInput(
     errors.email = 'email_invalid';
   }
 
-  const cleanedPhone = (input.phone || '').replace(/[^\d+]/g, '');
-  if (cleanedPhone.length < 8) {
+  const rawPhone = (input.phone || '').trim();
+  const phoneDigits = rawPhone.replace(/\D/g, '');
+  const hasValidPhoneChars = /^\+?[\d\s().-]+$/.test(rawPhone);
+  if (!hasValidPhoneChars || phoneDigits.length < 8 || phoneDigits.length > 15) {
     errors.phone = 'phone_invalid';
   }
 
-  if (!input.checkInDate || !/^\d{4}-\d{2}-\d{2}$/.test(input.checkInDate)) {
+  if (!input.checkInDate || !isValidIsoDate(input.checkInDate)) {
     errors.checkInDate = 'date_required';
   } else if (todayIso && input.checkInDate < todayIso) {
     errors.checkInDate = 'date_past';
   }
 
-  if (!Number.isFinite(input.guests) || input.guests < 1 || input.guests > 30) {
+  if (!Number.isInteger(input.guests) || input.guests < 1 || input.guests > 30) {
     errors.guests = 'guests_invalid';
   }
 
   if (
     input.category === 'homestay' &&
-    (!Number.isFinite(input.nights) || input.nights < 1 || input.nights > 30)
+    (!Number.isInteger(input.nights) || input.nights < 1 || input.nights > 30)
   ) {
     errors.nights = 'nights_invalid';
   }

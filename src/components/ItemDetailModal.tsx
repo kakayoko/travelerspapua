@@ -126,8 +126,8 @@ export function ItemDetailModal({
                 <div>
                   <h3 className="text-xs font-semibold text-[#062844]">{t.modal.highlights}</h3>
                   <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                    {selection.item.highlights.map((hl) => (
-                      <li key={hl} className="flex items-start gap-1.5 text-xs text-[#365160]">
+                    {selection.item.highlights.map((hl, idx) => (
+                      <li key={`${hl}-${idx}`} className="flex items-start gap-1.5 text-xs text-[#365160]">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14845b]" aria-hidden="true" />
                         <span>{hl}</span>
                       </li>
@@ -145,7 +145,7 @@ export function ItemDetailModal({
                         <span className="w-14 shrink-0 whitespace-nowrap pt-0.5 font-mono text-[11px] font-medium text-[#0a7e8c] tabular-nums">
                           {language === 'ja'
                             ? `${step.day}${t.modal.dayPrefix}`
-                            : `${t.modal.dayPrefix} 0${step.day}`}
+                            : `${t.modal.dayPrefix} ${String(step.day).padStart(2, '0')}`}
                         </span>
                         <div>
                           <p className="text-xs font-semibold text-[#062844]">
@@ -165,16 +165,16 @@ export function ItemDetailModal({
                 <div>
                   <h3 className="text-xs font-semibold text-[#062844]">{t.modal.includes}</h3>
                   <ul className="mt-1.5 space-y-1 text-xs text-[#365160]">
-                    {selection.item.includes.map((inc) => (
-                      <li key={inc}>· {inc}</li>
+                    {selection.item.includes.map((inc, idx) => (
+                      <li key={`${inc}-${idx}`}>· {inc}</li>
                     ))}
                   </ul>
                 </div>
                 <div>
                   <h3 className="text-xs font-semibold text-[#062844]">{t.modal.excludes}</h3>
                   <ul className="mt-1.5 space-y-1 text-xs text-[#4a6572]">
-                    {selection.item.excludes.map((exc) => (
-                      <li key={exc}>· {exc}</li>
+                    {selection.item.excludes.map((exc, idx) => (
+                      <li key={`${exc}-${idx}`}>· {exc}</li>
                     ))}
                   </ul>
                 </div>
@@ -206,8 +206,8 @@ export function ItemDetailModal({
               <div>
                 <h3 className="text-xs font-semibold text-[#062844]">{t.modal.amenities}</h3>
                 <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                  {selection.item.amenities.map((am) => (
-                    <li key={am} className="flex items-start gap-1.5 text-xs text-[#365160]">
+                  {selection.item.amenities.map((am, idx) => (
+                    <li key={`${am}-${idx}`} className="flex items-start gap-1.5 text-xs text-[#365160]">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14845b]" aria-hidden="true" />
                       <span>{am}</span>
                     </li>
@@ -247,8 +247,8 @@ export function ItemDetailModal({
               <div>
                 <h3 className="text-xs font-semibold text-[#062844]">{t.modal.highlights}</h3>
                 <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                  {selection.item.highlights.map((hl) => (
-                    <li key={hl} className="flex items-start gap-1.5 text-xs text-[#365160]">
+                  {selection.item.highlights.map((hl, idx) => (
+                    <li key={`${hl}-${idx}`} className="flex items-start gap-1.5 text-xs text-[#365160]">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0a7e8c]" aria-hidden="true" />
                       <span>{hl}</span>
                     </li>

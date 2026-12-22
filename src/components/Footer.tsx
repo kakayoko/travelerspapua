@@ -54,7 +54,7 @@ export function Footer({
               onChange={(e) => onLanguageChange(e.target.value as Language)}
               className="rounded-md border border-white/20 bg-[#0b3556] px-2 py-1 text-[11px] font-medium text-white focus:border-[#5eead4] focus:outline-none"
             >
-              {(['id', 'en'] as Language[]).map((lang) => (
+              {(['id', 'en', 'de', 'ja'] as Language[]).map((lang) => (
                 <option key={lang} value={lang}>
                   {LANGUAGE_NAMES[lang]}
                 </option>

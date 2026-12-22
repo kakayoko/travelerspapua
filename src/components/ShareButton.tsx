@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import type { Language } from '../types';
 
@@ -35,6 +35,23 @@ export function ShareButton({
   className = '',
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const markCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleShare = async () => {
     const shareUrl = url || window.location.href;
@@ -58,8 +75,7 @@ export function ShareButton({
 
     try {
       await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      markCopied();
     } catch {
       // Fallback textarea copy for restricted iframe contexts
       const textarea = document.createElement('textarea');
@@ -69,9 +85,9 @@ export function ShareButton({
       document.body.appendChild(textarea);
       textarea.select();
       try {
-        document.execCommand('copy');
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        if (document.execCommand('copy')) {
+          markCopied();
+        }
       } finally {
         document.body.removeChild(textarea);
       }

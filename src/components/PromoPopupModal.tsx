@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import type { Language, PopupPromo } from '../types';
 import { TRANSLATIONS } from '../data/translations';
-import { getLocalizedValue } from '../utils/booking';
+import { getLocalizedValue, isPromoActive } from '../utils/booking';
 import { ResilientImage } from './ResilientImage';
 import { ShareButton } from './ShareButton';
 
@@ -30,7 +30,7 @@ export function PromoPopupModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open || !promo.enabled) return null;
+  if (!open || !isPromoActive(promo)) return null;
   const t = TRANSLATIONS[language];
   const title = getLocalizedValue(promo.title, language);
   const subtitle = getLocalizedValue(promo.subtitle, language);

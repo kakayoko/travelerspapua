@@ -7,7 +7,9 @@ import {
   formatPrice,
   formatUsd,
   generateBookingCode,
+  isPromoActive,
   isSafeUrl,
+  isValidIsoDate,
   validateBookingInput,
 } from './booking';
 
@@ -90,4 +92,34 @@ test('validateBookingInput catches missing or invalid fields', () => {
   );
   assert.equal(valid.valid, true);
   assert.deepEqual(valid.errors, {});
+});
+
+test('validateBookingInput rejects non-digit phones, impossible calendar dates, and decimal counts', () => {
+  const res = validateBookingInput(
+    {
+      guestName: 'Test User',
+      email: 'test@example.com',
+      phone: '++++++++',
+      checkInDate: '2027-02-31',
+      guests: 2.5,
+      nights: 1.5,
+      category: 'homestay',
+    },
+    '2026-12-21'
+  );
+  assert.equal(res.valid, false);
+  assert.equal(res.errors.phone, 'phone_invalid');
+  assert.equal(res.errors.checkInDate, 'date_required');
+  assert.equal(res.errors.guests, 'guests_invalid');
+  assert.equal(res.errors.nights, 'nights_invalid');
+});
+
+test('isValidIsoDate and isPromoActive validate calendar dates and expiration', () => {
+  assert.equal(isValidIsoDate('2027-02-28'), true);
+  assert.equal(isValidIsoDate('2027-02-30'), false);
+  assert.equal(isValidIsoDate('2028-02-29'), true);
+  assert.equal(isPromoActive({ enabled: true, validUntil: '2027-03-31' }, '2026-12-21'), true);
+  assert.equal(isPromoActive({ enabled: true, validUntil: '2026-12-20' }, '2026-12-21'), false);
+  assert.equal(isPromoActive({ enabled: false, validUntil: '2027-03-31' }, '2026-12-21'), false);
+  assert.equal(isPromoActive({ enabled: true, validUntil: '2027-02-31' }, '2026-12-21'), false);
 });

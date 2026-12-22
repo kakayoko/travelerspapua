@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Edit2,
@@ -76,13 +76,26 @@ export function AdminPanel({
   const [isNewDive, setIsNewDive] = useState(false);
   const [promoDraft, setPromoDraft] = useState<PopupPromo>(catalog.promo);
 
+  const toastTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     setPromoDraft(catalog.promo);
   }, [catalog.promo]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const showToast = (type: 'ok' | 'err', text: string) => {
     setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4000);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => setFeedback(null), 4000);
   };
 
   const isId = language === 'id';
@@ -155,6 +168,24 @@ export function AdminPanel({
     }
   }, [token, fetchBookings]);
 
+  const hasOpenEditorModal = Boolean(editingTrip || editingHomestay || editingDive);
+  useEffect(() => {
+    if (!hasOpenEditorModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEditingTrip(null);
+        setEditingHomestay(null);
+        setEditingDive(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [hasOpenEditorModal]);
+
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -189,8 +220,17 @@ export function AdminPanel({
       });
       const data = await readJsonSafe<{ token?: string; error?: string }>(res);
       if (!res.ok || !data?.token) {
+        if (res.status === 403 || res.status === 409) {
+          await fetchAuthStatus();
+        }
         if (res.status === 401) {
           setAuthError(isId ? 'Kata sandi admin salah.' : data?.error || 'Invalid admin password.');
+        } else if (res.status === 429) {
+          setAuthError(
+            isId
+              ? 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa menit.'
+              : data?.error || 'Too many failed attempts. Please try again later.'
+          );
         } else {
           setAuthError(
             data?.error || (isId ? 'Autentikasi gagal.' : 'Authentication failed.')
@@ -281,7 +321,7 @@ export function AdminPanel({
   const handleUpdateBookingStatus = async (id: string, status: BookingStatus) => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/bookings/${id}`, {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -297,9 +337,10 @@ export function AdminPanel({
           isId ? `Status booking diubah ke ${status}.` : `Booking marked as ${status}.`
         );
       } else {
+        const err = await readJsonSafe<{ error?: string }>(res);
         showToast(
           'err',
-          isId ? 'Gagal memperbarui status booking.' : 'Failed to update booking status.'
+          err?.error || (isId ? 'Gagal memperbarui status booking.' : 'Failed to update booking status.')
         );
       }
     } catch {
@@ -313,7 +354,7 @@ export function AdminPanel({
   const handleDeleteBooking = async (id: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/bookings/${id}`, {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -322,7 +363,8 @@ export function AdminPanel({
         setBookings((prev) => prev.filter((b) => b.id !== id));
         showToast('ok', isId ? 'Booking dihapus.' : 'Booking removed.');
       } else {
-        showToast('err', isId ? 'Gagal menghapus booking.' : 'Failed to remove booking.');
+        const err = await readJsonSafe<{ error?: string }>(res);
+        showToast('err', err?.error || (isId ? 'Gagal menghapus booking.' : 'Failed to remove booking.'));
       }
     } catch {
       showToast('err', isId ? 'Gagal menghapus booking.' : 'Failed to remove booking.');
@@ -335,7 +377,7 @@ export function AdminPanel({
     const method = isNewTrip ? 'POST' : 'PUT';
     const url = isNewTrip
       ? '/api/admin/trips'
-      : `/api/admin/trips/${editingTrip.id}`;
+      : `/api/admin/trips/${encodeURIComponent(editingTrip.id)}`;
     try {
       const res = await fetch(url, {
         method,
@@ -360,7 +402,8 @@ export function AdminPanel({
               : 'Trip package updated.'
         );
       } else {
-        showToast('err', isId ? 'Gagal menyimpan paket trip.' : 'Could not save trip package.');
+        const err = await readJsonSafe<{ error?: string }>(res);
+        showToast('err', err?.error || (isId ? 'Gagal menyimpan paket trip.' : 'Could not save trip package.'));
       }
     } catch {
       showToast('err', isId ? 'Gagal menyimpan paket trip.' : 'Could not save trip package.');
@@ -370,7 +413,7 @@ export function AdminPanel({
   const handleDeleteTrip = async (id: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/trips/${id}`, {
+      const res = await fetch(`/api/admin/trips/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -379,7 +422,8 @@ export function AdminPanel({
         await refreshCatalog();
         showToast('ok', isId ? 'Paket trip dihapus.' : 'Trip package deleted.');
       } else {
-        showToast('err', isId ? 'Gagal menghapus paket trip.' : 'Could not delete trip package.');
+        const err = await readJsonSafe<{ error?: string }>(res);
+        showToast('err', err?.error || (isId ? 'Gagal menghapus paket trip.' : 'Could not delete trip package.'));
       }
     } catch {
       showToast('err', isId ? 'Gagal menghapus paket trip.' : 'Could not delete trip package.');
@@ -392,7 +436,7 @@ export function AdminPanel({
     const method = isNewHomestay ? 'POST' : 'PUT';
     const url = isNewHomestay
       ? '/api/admin/homestays'
-      : `/api/admin/homestays/${editingHomestay.id}`;
+      : `/api/admin/homestays/${encodeURIComponent(editingHomestay.id)}`;
     try {
       const res = await fetch(url, {
         method,
@@ -417,7 +461,8 @@ export function AdminPanel({
               : 'Homestay updated.'
         );
       } else {
-        showToast('err', isId ? 'Gagal menyimpan homestay.' : 'Could not save homestay.');
+        const err = await readJsonSafe<{ error?: string }>(res);
+        showToast('err', err?.error || (isId ? 'Gagal menyimpan homestay.' : 'Could not save homestay.'));
       }
     } catch {
       showToast('err', isId ? 'Gagal menyimpan homestay.' : 'Could not save homestay.');
@@ -427,7 +472,7 @@ export function AdminPanel({
   const handleDeleteHomestay = async (id: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/homestays/${id}`, {
+      const res = await fetch(`/api/admin/homestays/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -436,7 +481,8 @@ export function AdminPanel({
         await refreshCatalog();
         showToast('ok', isId ? 'Homestay dihapus.' : 'Homestay deleted.');
       } else {
-        showToast('err', isId ? 'Gagal menghapus homestay.' : 'Could not delete homestay.');
+        const err = await readJsonSafe<{ error?: string }>(res);
+        showToast('err', err?.error || (isId ? 'Gagal menghapus homestay.' : 'Could not delete homestay.'));
       }
     } catch {
       showToast('err', isId ? 'Gagal menghapus homestay.' : 'Could not delete homestay.');
@@ -449,7 +495,7 @@ export function AdminPanel({
     const method = isNewDive ? 'POST' : 'PUT';
     const url = isNewDive
       ? '/api/admin/diving'
-      : `/api/admin/diving/${editingDive.id}`;
+      : `/api/admin/diving/${encodeURIComponent(editingDive.id)}`;
     try {
       const res = await fetch(url, {
         method,
@@ -474,9 +520,10 @@ export function AdminPanel({
               : 'Diving package updated.'
         );
       } else {
+        const err = await readJsonSafe<{ error?: string }>(res);
         showToast(
           'err',
-          isId ? 'Gagal menyimpan paket diving.' : 'Could not save diving package.'
+          err?.error || (isId ? 'Gagal menyimpan paket diving.' : 'Could not save diving package.')
         );
       }
     } catch {
@@ -490,7 +537,7 @@ export function AdminPanel({
   const handleDeleteDive = async (id: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/admin/diving/${id}`, {
+      const res = await fetch(`/api/admin/diving/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -499,9 +546,10 @@ export function AdminPanel({
         await refreshCatalog();
         showToast('ok', isId ? 'Paket diving dihapus.' : 'Diving package deleted.');
       } else {
+        const err = await readJsonSafe<{ error?: string }>(res);
         showToast(
           'err',
-          isId ? 'Gagal menghapus paket diving.' : 'Could not delete diving package.'
+          err?.error || (isId ? 'Gagal menghapus paket diving.' : 'Could not delete diving package.')
         );
       }
     } catch {
@@ -848,7 +896,7 @@ export function AdminPanel({
                 setEditingTrip({
                   id: '',
                   slug: '',
-                  title: emptyLocalized('New Raja Ampat Trip'),
+                  title: emptyLocalized(''),
                   location: 'Raja Ampat',
                   durationLabel: emptyLocalized('4 Hari 3 Malam'),
                   nights: 3,
@@ -935,7 +983,7 @@ export function AdminPanel({
                 setIsNewHomestay(true);
                 setEditingHomestay({
                   id: '',
-                  title: emptyLocalized('New Island Homestay'),
+                  title: emptyLocalized(''),
                   island: 'Pulau Mansuar',
                   typeLabel: emptyLocalized('Beachfront Bungalow'),
                   pricePerNightIdr: 850000,
@@ -1017,7 +1065,7 @@ export function AdminPanel({
                 setIsNewDive(true);
                 setEditingDive({
                   id: '',
-                  title: emptyLocalized('New Dive Charter'),
+                  title: emptyLocalized(''),
                   site: 'Dampier Strait',
                   level: 'Open Water',
                   divesCount: 2,
@@ -1196,21 +1244,39 @@ export function AdminPanel({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#062844]">
-              Description (Indonesian)
-            </label>
-            <textarea
-              rows={2}
-              value={promoDraft.subtitle.id}
-              onChange={(e) =>
-                setPromoDraft((p) => ({
-                  ...p,
-                  subtitle: { ...p.subtitle, id: e.target.value },
-                }))
-              }
-              className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#062844]">
+                Description (Indonesian)
+              </label>
+              <textarea
+                rows={2}
+                value={promoDraft.subtitle.id}
+                onChange={(e) =>
+                  setPromoDraft((p) => ({
+                    ...p,
+                    subtitle: { ...p.subtitle, id: e.target.value },
+                  }))
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#062844]">
+                Description (English)
+              </label>
+              <textarea
+                rows={2}
+                value={promoDraft.subtitle.en}
+                onChange={(e) =>
+                  setPromoDraft((p) => ({
+                    ...p,
+                    subtitle: { ...p.subtitle, en: e.target.value },
+                  }))
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
           <div>
@@ -1232,11 +1298,13 @@ export function AdminPanel({
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
-                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                    handleImageUpload(e.target.files?.[0], (url) =>
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleImageUpload(file, (url) =>
                       setPromoDraft((p) => ({ ...p, imageUrl: url }))
-                    )
-                  }
+                    );
+                  }}
                 />
               </label>
             </div>
@@ -1244,7 +1312,8 @@ export function AdminPanel({
 
           <button
             type="submit"
-            className="rounded-lg bg-[#14845b] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0f6b49]"
+            disabled={uploading}
+            className="rounded-lg bg-[#14845b] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
           >
             Save Promo Popup
           </button>
@@ -1257,9 +1326,11 @@ export function AdminPanel({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#041b30]/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          onClick={() => setEditingTrip(null)}
         >
           <form
             onSubmit={handleSaveTrip}
+            onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#d4e5e2] px-6 py-4">
@@ -1391,13 +1462,15 @@ export function AdminPanel({
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
-                      onChange={(e) =>
-                        handleImageUpload(e.target.files?.[0], (url) =>
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        handleImageUpload(file, (url) =>
                           setEditingTrip((prev) =>
                             prev ? { ...prev, imageUrl: url, routeStyle: 'photo' } : prev
                           )
-                        )
-                      }
+                        );
+                      }}
                     />
                   </label>
                 </div>
@@ -1413,7 +1486,8 @@ export function AdminPanel({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49]"
+                disabled={uploading}
+                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
               >
                 Save Trip
               </button>
@@ -1428,9 +1502,11 @@ export function AdminPanel({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#041b30]/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          onClick={() => setEditingHomestay(null)}
         >
           <form
             onSubmit={handleSaveHomestay}
+            onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#d4e5e2] px-6 py-4">
@@ -1539,11 +1615,13 @@ export function AdminPanel({
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
-                      onChange={(e) =>
-                        handleImageUpload(e.target.files?.[0], (url) =>
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        handleImageUpload(file, (url) =>
                           setEditingHomestay((prev) => (prev ? { ...prev, imageUrl: url } : prev))
-                        )
-                      }
+                        );
+                      }}
                     />
                   </label>
                 </div>
@@ -1559,7 +1637,8 @@ export function AdminPanel({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49]"
+                disabled={uploading}
+                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
               >
                 Save Homestay
               </button>
@@ -1574,9 +1653,11 @@ export function AdminPanel({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#041b30]/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          onClick={() => setEditingDive(null)}
         >
           <form
             onSubmit={handleSaveDive}
+            onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#d4e5e2] px-6 py-4">
@@ -1692,11 +1773,13 @@ export function AdminPanel({
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
-                      onChange={(e) =>
-                        handleImageUpload(e.target.files?.[0], (url) =>
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        handleImageUpload(file, (url) =>
                           setEditingDive((prev) => (prev ? { ...prev, imageUrl: url } : prev))
-                        )
-                      }
+                        );
+                      }}
                     />
                   </label>
                 </div>
@@ -1712,7 +1795,8 @@ export function AdminPanel({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49]"
+                disabled={uploading}
+                className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
               >
                 Save Diving
               </button>

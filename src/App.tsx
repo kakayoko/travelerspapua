@@ -13,7 +13,7 @@ import type {
 } from './types';
 import { TRANSLATIONS } from './data/translations';
 import { SEED_CATALOG } from './data/seedData';
-import { formatPrice, getLocalizedValue } from './utils/booking';
+import { formatPrice, getLocalizedValue, isPromoActive } from './utils/booking';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { ResilientImage } from './components/ResilientImage';
@@ -92,16 +92,22 @@ export default function App() {
     }
   }, [view]);
 
+  const promoActive = isPromoActive(catalog.promo);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   // Subtle dwell promo popup (never fires immediately on page load; 14s dwell)
   useEffect(() => {
-    if (view !== 'home' || !catalog.promo.enabled || promoDismissed) return;
+    if (view !== 'home' || !promoActive || promoDismissed) return;
     const timer = window.setTimeout(() => {
       if (!detailSelection && !bookingState.open) {
         setPromoOpen(true);
       }
     }, 14000);
     return () => window.clearTimeout(timer);
-  }, [view, catalog.promo.enabled, promoDismissed, detailSelection, bookingState.open]);
+  }, [view, promoActive, promoDismissed, detailSelection, bookingState.open]);
 
   // Never stack promo popup over detail or booking modals
   useEffect(() => {
@@ -215,7 +221,7 @@ export default function App() {
               </div>
             </div>
 
-            {catalog.promo.enabled && (() => {
+            {promoActive && (() => {
               const promoTitle = getLocalizedValue(catalog.promo.title, language);
               const promoSubtitle = getLocalizedValue(catalog.promo.subtitle, language);
               const promoCta = getLocalizedValue(catalog.promo.ctaLabel, language);
@@ -417,7 +423,8 @@ export default function App() {
                               {summary}
                             </p>
                             <p className="mt-2 text-[11px] text-[#4a6572]">
-                              {t.card.capacity}: {stay.capacity} · {stay.amenities[0]}
+                              {t.card.capacity}: {stay.capacity}
+                              {stay.amenities[0] ? ` · ${stay.amenities[0]}` : ''}
                             </p>
                           </div>
 

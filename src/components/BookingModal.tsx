@@ -14,7 +14,9 @@ import {
   formatIdr,
   formatPrice,
   formatUsd,
+  getLocalDateIso,
   getLocalizedValue,
+  isPromoActive,
   validateBookingInput,
 } from '../utils/booking';
 
@@ -47,8 +49,8 @@ export function BookingModal({
   const [phone, setPhone] = useState('');
   const [nationality, setNationality] = useState('');
   const [checkInDate, setCheckInDate] = useState('');
-  const [guests, setGuests] = useState(2);
-  const [nights, setNights] = useState(3);
+  const [guestsInput, setGuestsInput] = useState('2');
+  const [nightsInput, setNightsInput] = useState('3');
   const [notes, setNotes] = useState('');
   const [promoApplied, setPromoApplied] = useState(applyPromo);
 
@@ -89,7 +91,8 @@ export function BookingModal({
 
     const defaultDate = new Date();
     defaultDate.setDate(defaultDate.getDate() + 14);
-    setCheckInDate((prev) => prev || defaultDate.toISOString().slice(0, 10));
+    const defaultIso = getLocalDateIso(defaultDate);
+    setCheckInDate((prev) => prev || defaultIso);
 
     if (initialItemId) {
       setItemId(initialItemId);
@@ -120,21 +123,27 @@ export function BookingModal({
 
   if (!open) return null;
 
+  const todayIso = getLocalDateIso();
+  const parsedGuests = guestsInput.trim() === '' ? NaN : Number(guestsInput);
+  const parsedNights = nightsInput.trim() === '' ? NaN : Number(nightsInput);
+  const safePreviewGuests = Number.isFinite(parsedGuests) && parsedGuests >= 1 ? Math.floor(parsedGuests) : 1;
+  const safePreviewNights = Number.isFinite(parsedNights) && parsedNights >= 1 ? Math.floor(parsedNights) : 1;
+
   const activeItem = itemsForCategory.find((i) => i.id === itemId) ?? itemsForCategory[0];
   const discountPercent =
     promoApplied &&
     category === 'trip' &&
-    catalog.promo.enabled &&
+    isPromoActive(catalog.promo, todayIso) &&
     catalog.promo.tripId === activeItem?.id &&
-    guests >= 2
+    safePreviewGuests >= 2
       ? catalog.promo.discountPercent
       : 0;
 
   const estimate = calculateBookingTotal({
     unitPriceIdr: activeItem?.unitPriceIdr ?? 0,
     category,
-    guests,
-    nights,
+    guests: safePreviewGuests,
+    nights: safePreviewNights,
     discountPercent,
   });
 
@@ -142,9 +151,16 @@ export function BookingModal({
     e.preventDefault();
     setSubmitError('');
 
-    const todayIso = new Date().toISOString().slice(0, 10);
     const validation = validateBookingInput(
-      { guestName, email, phone, checkInDate, guests, nights, category },
+      {
+        guestName,
+        email,
+        phone,
+        checkInDate,
+        guests: parsedGuests,
+        nights: category === 'homestay' ? parsedNights : 1,
+        category,
+      },
       todayIso
     );
     if (!validation.valid) {
@@ -171,17 +187,19 @@ export function BookingModal({
           phone,
           nationality,
           checkInDate,
-          guests,
-          nights: category === 'homestay' ? nights : 1,
+          guests: parsedGuests,
+          nights: category === 'homestay' ? parsedNights : 1,
           notes,
           language,
           applyPromo: promoApplied,
         }),
       });
-      const data = (await res.json()) as Booking & { errors?: Record<string, string>; error?: string };
-      if (!res.ok) {
-        if (data.errors) setErrors(data.errors);
-        setSubmitError(data.error || t.booking.errors.submit_failed);
+      const data = (await res.json().catch(() => null)) as
+        | (Booking & { errors?: Record<string, string>; error?: string })
+        | null;
+      if (!res.ok || !data) {
+        if (data?.errors) setErrors(data.errors);
+        setSubmitError(data?.error || t.booking.errors.submit_failed);
         return;
       }
       setConfirmedBooking(data);
@@ -445,6 +463,7 @@ export function BookingModal({
                 <input
                   id="booking-date"
                   type="date"
+                  min={todayIso}
                   value={checkInDate}
                   onChange={(e) => setCheckInDate(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-xs text-[#173142] tabular-nums focus:border-[#0a7e8c] focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20 sm:text-sm"
@@ -470,8 +489,9 @@ export function BookingModal({
                     type="number"
                     min={1}
                     max={30}
-                    value={guests}
-                    onChange={(e) => setGuests(Number(e.target.value))}
+                    step={1}
+                    value={guestsInput}
+                    onChange={(e) => setGuestsInput(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-xs text-[#173142] tabular-nums focus:border-[#0a7e8c] focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20 sm:text-sm"
                   />
                   {errors.guests && (
@@ -494,8 +514,9 @@ export function BookingModal({
                       type="number"
                       min={1}
                       max={30}
-                      value={nights}
-                      onChange={(e) => setNights(Number(e.target.value))}
+                      step={1}
+                      value={nightsInput}
+                      onChange={(e) => setNightsInput(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-xs text-[#173142] tabular-nums focus:border-[#0a7e8c] focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20 sm:text-sm"
                     />
                     {errors.nights && (

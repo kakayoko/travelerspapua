@@ -3,6 +3,7 @@ import type { Currency, Language, PopupPromo } from '../types';
 import { TRANSLATIONS } from '../data/translations';
 import { ResilientImage } from './ResilientImage';
 import { LocaleDropdowns } from './LocaleDropdowns';
+import { isPromoActive } from '../utils/booking';
 
 const HERO_IMAGE = '/src/assets/images/hero_raja_ampat_wayag_1797865956252.jpg';
 
@@ -83,7 +84,7 @@ export function HeroSection({
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              {promo.enabled && (
+              {isPromoActive(promo) && (
                 <button
                   type="button"
                   onClick={onOpenPromo}

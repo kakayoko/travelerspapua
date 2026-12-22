@@ -18,7 +18,10 @@ import type {
 import {
   calculateBookingTotal,
   generateBookingCode,
+  getLocalizedValue,
+  isPromoActive,
   isSafeUrl,
+  isValidIsoDate,
   validateBookingInput,
 } from './src/utils/booking';
 
@@ -64,8 +67,17 @@ function loadStore(): StoreSchema {
     const raw = fs.readFileSync(STORE_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<StoreSchema>;
     const seed = cloneSeed();
+    const rawCatalog = parsed.catalog as Partial<CatalogData> | undefined;
     return {
-      catalog: parsed.catalog ?? seed.catalog,
+      catalog: {
+        trips: Array.isArray(rawCatalog?.trips) ? rawCatalog.trips : seed.catalog.trips,
+        homestays: Array.isArray(rawCatalog?.homestays) ? rawCatalog.homestays : seed.catalog.homestays,
+        diving: Array.isArray(rawCatalog?.diving) ? rawCatalog.diving : seed.catalog.diving,
+        promo:
+          rawCatalog?.promo && typeof rawCatalog.promo === 'object'
+            ? { ...seed.catalog.promo, ...rawCatalog.promo }
+            : seed.catalog.promo,
+      },
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : seed.bookings,
       adminCredential: parsed.adminCredential ?? null,
     };
@@ -128,10 +140,52 @@ interface SessionRecord {
 const activeSessions = new Map<string, SessionRecord>();
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8; // 8 hours
 
+function pruneExpiredSessions(now = Date.now()): void {
+  for (const [token, record] of activeSessions) {
+    if (record.expiresAt < now) {
+      activeSessions.delete(token);
+    }
+  }
+}
+
 function createSessionToken(): string {
+  pruneExpiredSessions();
   const token = crypto.randomBytes(32).toString('hex');
   activeSessions.set(token, { expiresAt: Date.now() + SESSION_TTL_MS });
   return token;
+}
+
+// Lightweight in-memory brute-force protection for admin login
+const LOGIN_WINDOW_MS = 1000 * 60 * 15;
+const LOGIN_MAX_FAILURES = 10;
+const failedLogins = new Map<string, { count: number; resetAt: number }>();
+
+function getClientKey(req: Request): string {
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function isLoginRateLimited(key: string): boolean {
+  const entry = failedLogins.get(key);
+  if (!entry) return false;
+  if (entry.resetAt < Date.now()) {
+    failedLogins.delete(key);
+    return false;
+  }
+  return entry.count >= LOGIN_MAX_FAILURES;
+}
+
+function recordLoginFailure(key: string): void {
+  const now = Date.now();
+  const entry = failedLogins.get(key);
+  if (!entry || entry.resetAt < now) {
+    failedLogins.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return;
+  }
+  entry.count += 1;
+}
+
+function clearLoginFailures(key: string): void {
+  failedLogins.delete(key);
 }
 
 function getBearerToken(req: Request): string | null {
@@ -212,6 +266,21 @@ function sanitizeStringArray(raw: unknown): string[] {
     .map((item) => (typeof item === 'string' ? item.trim() : ''))
     .filter(Boolean)
     .slice(0, 20);
+}
+
+function toClampedInt(raw: unknown, fallback: number, min: number, max: number): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
+
+function createUniqueBookingCode(): string {
+  const existing = new Set(store.bookings.map((b) => b.code));
+  for (let i = 0; i < 12; i += 1) {
+    const candidate = generateBookingCode(new Date(), crypto.randomInt(0, 9000));
+    if (!existing.has(candidate)) return candidate;
+  }
+  return `TEP-${new Date().getFullYear()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 }
 
 const app = express();
@@ -296,11 +365,11 @@ app.post('/api/bookings', (req, res) => {
         return;
       }
       unitPriceIdr = trip.priceIdr;
-      itemTitle = trip.title.en;
+      itemTitle = getLocalizedValue(trip.title, language);
       resolvedNights = trip.nights;
       if (
         applyPromo &&
-        store.catalog.promo.enabled &&
+        isPromoActive(store.catalog.promo, minDateIso) &&
         store.catalog.promo.tripId === trip.id &&
         guests >= 2
       ) {
@@ -313,7 +382,7 @@ app.post('/api/bookings', (req, res) => {
         return;
       }
       unitPriceIdr = stay.pricePerNightIdr;
-      itemTitle = stay.title.en;
+      itemTitle = getLocalizedValue(stay.title, language);
     } else {
       const dive = store.catalog.diving.find((d) => d.id === itemId);
       if (!dive) {
@@ -321,7 +390,7 @@ app.post('/api/bookings', (req, res) => {
         return;
       }
       unitPriceIdr = dive.priceIdr;
-      itemTitle = dive.title.en;
+      itemTitle = getLocalizedValue(dive.title, language);
       resolvedNights = 1;
     }
 
@@ -335,7 +404,7 @@ app.post('/api/bookings', (req, res) => {
 
     const newBooking: Booking = {
       id: `bk-${crypto.randomUUID()}`,
-      code: generateBookingCode(new Date(), crypto.randomInt(1000, 9999)),
+      code: createUniqueBookingCode(),
       category,
       itemId,
       itemTitle,
@@ -394,6 +463,12 @@ app.post('/api/admin/setup', (req, res) => {
 
 // Admin Login
 app.post('/api/admin/login', (req, res) => {
+  const clientKey = getClientKey(req);
+  if (isLoginRateLimited(clientKey)) {
+    res.status(429).json({ error: 'Too many failed login attempts. Please try again later.' });
+    return;
+  }
+
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const envManaged = Boolean(getConfiguredEnvPassword());
 
@@ -409,10 +484,12 @@ app.post('/api/admin/login', (req, res) => {
       : false;
 
   if (!valid) {
+    recordLoginFailure(clientKey);
     res.status(401).json({ error: 'Invalid admin password' });
     return;
   }
 
+  clearLoginFailures(clientKey);
   const token = createSessionToken();
   res.json({ token });
 });
@@ -498,7 +575,7 @@ app.delete('/api/admin/bookings/:id', requireAdmin, (req, res) => {
 app.post('/api/admin/trips', requireAdmin, (req, res) => {
   const b = req.body as Record<string, unknown>;
   const title = sanitizeLocalized(b.title, 'New Raja Ampat Trip');
-  const nights = Math.max(1, Math.min(30, Number(b.nights || 3)));
+  const nights = toClampedInt(b.nights, 3, 1, 30);
   const newTrip: TripPackage = {
     id: `trip-${crypto.randomUUID().slice(0, 8)}`,
     slug: title.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48),
@@ -506,8 +583,8 @@ app.post('/api/admin/trips', requireAdmin, (req, res) => {
     location: typeof b.location === 'string' && b.location.trim() ? b.location.trim() : 'Raja Ampat',
     durationLabel: sanitizeLocalized(b.durationLabel, `${nights + 1}D${nights}N`),
     nights,
-    priceIdr: Math.max(0, Math.round(Number(b.priceIdr || 0))),
-    maxGuests: Math.max(1, Math.min(50, Number(b.maxGuests || 10))),
+    priceIdr: toClampedInt(b.priceIdr, 0, 0, 500000000),
+    maxGuests: toClampedInt(b.maxGuests, 10, 1, 50),
     featured: Boolean(b.featured),
     routeStyle: b.routeStyle === 'misool' || b.routeStyle === 'kabui' ? b.routeStyle : 'photo',
     imageUrl: sanitizeImageUrl(
@@ -543,7 +620,7 @@ app.put('/api/admin/trips/:id', requireAdmin, (req, res) => {
   }
   const existing = store.catalog.trips[idx];
   const b = req.body as Record<string, unknown>;
-  const nights = Math.max(1, Math.min(30, Number(b.nights ?? existing.nights)));
+  const nights = toClampedInt(b.nights, existing.nights, 1, 30);
   const updated: TripPackage = {
     ...existing,
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
@@ -551,8 +628,8 @@ app.put('/api/admin/trips/:id', requireAdmin, (req, res) => {
       typeof b.location === 'string' && b.location.trim() ? b.location.trim() : existing.location,
     durationLabel: sanitizeLocalized(b.durationLabel ?? existing.durationLabel, existing.durationLabel.id),
     nights,
-    priceIdr: Math.max(0, Math.round(Number(b.priceIdr ?? existing.priceIdr))),
-    maxGuests: Math.max(1, Math.min(50, Number(b.maxGuests ?? existing.maxGuests))),
+    priceIdr: toClampedInt(b.priceIdr, existing.priceIdr, 0, 500000000),
+    maxGuests: toClampedInt(b.maxGuests, existing.maxGuests, 1, 50),
     featured: typeof b.featured === 'boolean' ? b.featured : existing.featured,
     routeStyle:
       b.routeStyle === 'misool' || b.routeStyle === 'kabui' || b.routeStyle === 'photo'
@@ -587,6 +664,15 @@ app.delete('/api/admin/trips/:id', requireAdmin, (req, res) => {
     res.status(404).json({ error: 'Trip not found' });
     return;
   }
+  // Keep promo linked to an existing trip if the previous target was deleted
+  if (store.catalog.promo.tripId === id) {
+    if (store.catalog.trips.length > 0) {
+      store.catalog.promo.tripId = store.catalog.trips[0].id;
+    } else {
+      store.catalog.promo.tripId = '';
+      store.catalog.promo.enabled = false;
+    }
+  }
   persistStore();
   res.json({ ok: true });
 });
@@ -600,8 +686,8 @@ app.post('/api/admin/homestays', requireAdmin, (req, res) => {
     title,
     island: typeof b.island === 'string' && b.island.trim() ? b.island.trim() : 'Raja Ampat',
     typeLabel: sanitizeLocalized(b.typeLabel, 'Beachfront Bungalow'),
-    pricePerNightIdr: Math.max(0, Math.round(Number(b.pricePerNightIdr || 0))),
-    capacity: Math.max(1, Math.min(20, Number(b.capacity || 2))),
+    pricePerNightIdr: toClampedInt(b.pricePerNightIdr, 0, 0, 500000000),
+    capacity: toClampedInt(b.capacity, 2, 1, 20),
     imageUrl: sanitizeImageUrl(
       b.imageUrl,
       '/src/assets/images/homestay_beachfront_villa_1797865957317.jpg'
@@ -629,8 +715,8 @@ app.put('/api/admin/homestays/:id', requireAdmin, (req, res) => {
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     island: typeof b.island === 'string' && b.island.trim() ? b.island.trim() : existing.island,
     typeLabel: sanitizeLocalized(b.typeLabel ?? existing.typeLabel, existing.typeLabel.id),
-    pricePerNightIdr: Math.max(0, Math.round(Number(b.pricePerNightIdr ?? existing.pricePerNightIdr))),
-    capacity: Math.max(1, Math.min(20, Number(b.capacity ?? existing.capacity))),
+    pricePerNightIdr: toClampedInt(b.pricePerNightIdr, existing.pricePerNightIdr, 0, 500000000),
+    capacity: toClampedInt(b.capacity, existing.capacity, 1, 20),
     imageUrl: sanitizeImageUrl(b.imageUrl, existing.imageUrl),
     summary: sanitizeLocalized(b.summary ?? existing.summary, existing.summary.id),
     amenities: b.amenities ? sanitizeStringArray(b.amenities) : existing.amenities,
@@ -664,9 +750,9 @@ app.post('/api/admin/diving', requireAdmin, (req, res) => {
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : 'Dampier Strait',
     level:
       typeof b.level === 'string' && b.level.trim() ? b.level.trim() : 'Open Water / Advanced',
-    divesCount: Math.max(1, Math.min(12, Number(b.divesCount || 2))),
-    maxDepthMeters: Math.max(5, Math.min(50, Number(b.maxDepthMeters || 24))),
-    priceIdr: Math.max(0, Math.round(Number(b.priceIdr || 0))),
+    divesCount: toClampedInt(b.divesCount, 2, 1, 12),
+    maxDepthMeters: toClampedInt(b.maxDepthMeters, 24, 5, 50),
+    priceIdr: toClampedInt(b.priceIdr, 0, 0, 500000000),
     imageUrl: sanitizeImageUrl(
       b.imageUrl,
       '/src/assets/images/diving_manta_coral_reef_1797865957885.jpg'
@@ -694,9 +780,9 @@ app.put('/api/admin/diving/:id', requireAdmin, (req, res) => {
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : existing.site,
     level: typeof b.level === 'string' && b.level.trim() ? b.level.trim() : existing.level,
-    divesCount: Math.max(1, Math.min(12, Number(b.divesCount ?? existing.divesCount))),
-    maxDepthMeters: Math.max(5, Math.min(50, Number(b.maxDepthMeters ?? existing.maxDepthMeters))),
-    priceIdr: Math.max(0, Math.round(Number(b.priceIdr ?? existing.priceIdr))),
+    divesCount: toClampedInt(b.divesCount, existing.divesCount, 1, 12),
+    maxDepthMeters: toClampedInt(b.maxDepthMeters, existing.maxDepthMeters, 5, 50),
+    priceIdr: toClampedInt(b.priceIdr, existing.priceIdr, 0, 500000000),
     imageUrl: sanitizeImageUrl(b.imageUrl, existing.imageUrl),
     summary: sanitizeLocalized(b.summary ?? existing.summary, existing.summary.id),
     highlights: b.highlights ? sanitizeStringArray(b.highlights) : existing.highlights,
@@ -723,14 +809,22 @@ app.delete('/api/admin/diving/:id', requireAdmin, (req, res) => {
 app.put('/api/admin/promo', requireAdmin, (req, res) => {
   const b = req.body as Record<string, unknown>;
   const existing = store.catalog.promo;
+  const candidateTripId =
+    typeof b.tripId === 'string' && b.tripId.trim() ? b.tripId.trim() : existing.tripId;
+  const resolvedTripId =
+    store.catalog.trips.length === 0
+      ? ''
+      : store.catalog.trips.some((t) => t.id === candidateTripId)
+        ? candidateTripId
+        : store.catalog.trips[0].id;
   const updated: PopupPromo = {
     enabled: typeof b.enabled === 'boolean' ? b.enabled : existing.enabled,
-    tripId: typeof b.tripId === 'string' && b.tripId.trim() ? b.tripId.trim() : existing.tripId,
+    tripId: resolvedTripId,
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     subtitle: sanitizeLocalized(b.subtitle ?? existing.subtitle, existing.subtitle.id),
-    discountPercent: Math.max(0, Math.min(50, Number(b.discountPercent ?? existing.discountPercent))),
+    discountPercent: toClampedInt(b.discountPercent, existing.discountPercent, 0, 50),
     validUntil:
-      typeof b.validUntil === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.validUntil)
+      typeof b.validUntil === 'string' && isValidIsoDate(b.validUntil)
         ? b.validUntil
         : existing.validUntil,
     imageUrl: sanitizeImageUrl(b.imageUrl, existing.imageUrl),
@@ -742,6 +836,11 @@ app.put('/api/admin/promo', requireAdmin, (req, res) => {
 });
 
 async function startServer() {
+  // Always return JSON 404 for unknown API routes in both dev and production
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -752,9 +851,6 @@ async function startServer() {
   } else {
     const distDir = path.resolve(ROOT_DIR, 'dist');
     app.use(express.static(distDir));
-    app.all('/api/*', (_req, res) => {
-      res.status(404).json({ error: 'API endpoint not found' });
-    });
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });

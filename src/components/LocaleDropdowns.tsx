@@ -5,6 +5,8 @@ import type { Currency, Language } from '../types';
 export const AVAILABLE_LANGUAGES: Array<{ code: Language; short: string; label: string }> = [
   { code: 'id', short: 'ID', label: 'Bahasa Indonesia' },
   { code: 'en', short: 'EN', label: 'English' },
+  { code: 'de', short: 'DE', label: 'Deutsch' },
+  { code: 'ja', short: 'JA', label: '日本語' },
 ];
 
 export const AVAILABLE_CURRENCIES: Array<{ code: Currency; symbol: string; label: string }> = [
