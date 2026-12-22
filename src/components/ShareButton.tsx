@@ -103,7 +103,7 @@ export function ShareButton({
         onClick={handleShare}
         title={label}
         aria-label={`${label}: ${title}`}
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#c3d9d5] bg-white text-[#062844] transition-colors hover:bg-[#edf5f4] ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-[#c3d9d5] bg-white text-[#062844] transition-colors hover:bg-[#edf5f4] ${className || 'h-9 w-9'}`}
       >
         {copied ? (
           <Check className="h-4 w-4 text-[#14845b]" aria-hidden="true" />

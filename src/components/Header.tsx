@@ -9,20 +9,24 @@ const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_79swl79swl79swl7_97116
 interface HeaderProps {
   language: Language;
   currency: Currency;
+  activeView?: 'home' | 'accommodations' | 'admin';
   onLanguageChange: (lang: Language) => void;
   onCurrencyChange: (cur: Currency) => void;
   onOpenBooking: () => void;
   onOpenAdmin: () => void;
+  onOpenAccommodations?: () => void;
   onGoHome: () => void;
 }
 
 export function Header({
   language,
   currency,
+  activeView = 'home',
   onLanguageChange,
   onCurrencyChange,
   onOpenBooking,
   onOpenAdmin,
+  onOpenAccommodations,
   onGoHome,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -74,8 +78,18 @@ export function Header({
           </button>
           <button
             type="button"
-            onClick={() => handleNav('homestays')}
-            className="shrink-0 whitespace-nowrap border-b-2 border-transparent py-1 text-sm font-medium text-[#365160] transition-colors hover:border-[#0a7e8c] hover:text-[#062844]"
+            onClick={() => {
+              if (onOpenAccommodations) {
+                onOpenAccommodations();
+              } else {
+                handleNav('homestays');
+              }
+            }}
+            className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors hover:border-[#0a7e8c] hover:text-[#062844] ${
+              activeView === 'accommodations'
+                ? 'border-[#14845b] text-[#062844]'
+                : 'border-transparent text-[#365160]'
+            }`}
           >
             {t.nav.homestays}
           </button>
@@ -96,7 +110,11 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="shrink-0 whitespace-nowrap border-b-2 border-transparent py-1 text-sm font-medium text-[#365160] transition-colors hover:border-[#14845b] hover:text-[#062844]"
+            className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors hover:border-[#14845b] hover:text-[#062844] ${
+              activeView === 'admin'
+                ? 'border-[#14845b] text-[#062844]'
+                : 'border-transparent text-[#365160]'
+            }`}
           >
             {t.nav.admin}
           </button>
@@ -137,8 +155,19 @@ export function Header({
             </button>
             <button
               type="button"
-              onClick={() => handleNav('homestays')}
-              className="rounded-lg px-3 py-3 text-left text-base font-medium text-[#173142] hover:bg-[#f2f9fa]"
+              onClick={() => {
+                setMenuOpen(false);
+                if (onOpenAccommodations) {
+                  onOpenAccommodations();
+                } else {
+                  handleNav('homestays');
+                }
+              }}
+              className={`rounded-lg px-3 py-3 text-left text-base font-medium hover:bg-[#f2f9fa] ${
+                activeView === 'accommodations'
+                  ? 'bg-[#edf7f4] text-[#062844]'
+                  : 'text-[#173142]'
+              }`}
             >
               {t.nav.homestays}
             </button>

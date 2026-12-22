@@ -35,21 +35,29 @@ export interface TripPackage {
   itinerary: ItineraryDay[];
 }
 
+export type AccommodationType = 'homestay' | 'resort' | 'penginapan';
+export type DiveType = 'fundive' | 'course' | 'liveaboard';
+
 export interface Homestay {
   id: string;
+  accommodationType: AccommodationType;
   title: LocalizedText;
   island: string;
   typeLabel: LocalizedText;
   pricePerNightIdr: number;
   capacity: number;
   imageUrl: string;
+  gallery?: string[];
   summary: LocalizedText;
   amenities: string[];
   mealsIncluded: boolean;
+  checkInOut?: string;
+  distanceNote?: string;
 }
 
 export interface DivingPackage {
   id: string;
+  diveType: DiveType;
   title: LocalizedText;
   site: string;
   level: string;
@@ -57,9 +65,12 @@ export interface DivingPackage {
   maxDepthMeters: number;
   priceIdr: number;
   imageUrl: string;
+  gallery?: string[];
   summary: LocalizedText;
   highlights: string[];
+  includes?: string[];
   gearIncluded: boolean;
+  durationLabel?: LocalizedText;
 }
 
 export interface PopupPromo {

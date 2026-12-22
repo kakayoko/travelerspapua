@@ -5,9 +5,11 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import dotenv from 'dotenv';
 import { SEED_BOOKINGS, SEED_CATALOG } from './src/data/seedData';
 import type {
+  AccommodationType,
   Booking,
   BookingStatus,
   CatalogData,
+  DiveType,
   DivingPackage,
   Homestay,
   ItemCategory,
@@ -68,11 +70,27 @@ function loadStore(): StoreSchema {
     const parsed = JSON.parse(raw) as Partial<StoreSchema>;
     const seed = cloneSeed();
     const rawCatalog = parsed.catalog as Partial<CatalogData> | undefined;
+    const rawHomestays = Array.isArray(rawCatalog?.homestays) ? rawCatalog.homestays : seed.catalog.homestays;
+    const rawDiving = Array.isArray(rawCatalog?.diving) ? rawCatalog.diving : seed.catalog.diving;
     return {
       catalog: {
         trips: Array.isArray(rawCatalog?.trips) ? rawCatalog.trips : seed.catalog.trips,
-        homestays: Array.isArray(rawCatalog?.homestays) ? rawCatalog.homestays : seed.catalog.homestays,
-        diving: Array.isArray(rawCatalog?.diving) ? rawCatalog.diving : seed.catalog.diving,
+        homestays: rawHomestays.map((h) => ({
+          ...h,
+          accommodationType:
+            h.accommodationType === 'resort' || h.accommodationType === 'penginapan'
+              ? h.accommodationType
+              : 'homestay',
+          gallery:
+            Array.isArray(h.gallery) && h.gallery.length > 0 ? h.gallery : [h.imageUrl],
+        })),
+        diving: rawDiving.map((d) => ({
+          ...d,
+          diveType:
+            d.diveType === 'course' || d.diveType === 'liveaboard' ? d.diveType : 'fundive',
+          gallery:
+            Array.isArray(d.gallery) && d.gallery.length > 0 ? d.gallery : [d.imageUrl],
+        })),
         promo:
           rawCatalog?.promo && typeof rawCatalog.promo === 'object'
             ? { ...seed.catalog.promo, ...rawCatalog.promo }
@@ -266,6 +284,35 @@ function sanitizeStringArray(raw: unknown): string[] {
     .map((item) => (typeof item === 'string' ? item.trim() : ''))
     .filter(Boolean)
     .slice(0, 20);
+}
+
+function sanitizeImageArray(raw: unknown, fallbackUrl: string): string[] {
+  const list: string[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string' && isSafeUrl(item)) {
+        const clean = item.trim();
+        if (!list.includes(clean)) {
+          list.push(clean);
+        }
+      }
+      if (list.length >= 8) break;
+    }
+  }
+  if (list.length === 0 && isSafeUrl(fallbackUrl)) {
+    list.push(fallbackUrl.trim());
+  }
+  return list;
+}
+
+function sanitizeAccommodationType(raw: unknown, fallback: AccommodationType = 'homestay'): AccommodationType {
+  if (raw === 'homestay' || raw === 'resort' || raw === 'penginapan') return raw;
+  return fallback;
+}
+
+function sanitizeDiveType(raw: unknown, fallback: DiveType = 'fundive'): DiveType {
+  if (raw === 'fundive' || raw === 'course' || raw === 'liveaboard') return raw;
+  return fallback;
 }
 
 function toClampedInt(raw: unknown, fallback: number, min: number, max: number): number {
@@ -677,24 +724,38 @@ app.delete('/api/admin/trips/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-// Protected Admin Homestays CRUD
+// Protected Admin Accommodations (Homestay / Resort / Penginapan) CRUD
 app.post('/api/admin/homestays', requireAdmin, (req, res) => {
   const b = req.body as Record<string, unknown>;
-  const title = sanitizeLocalized(b.title, 'New Island Homestay');
+  const title = sanitizeLocalized(b.title, 'New Raja Ampat Stay');
+  const accommodationType = sanitizeAccommodationType(b.accommodationType, 'homestay');
+  const defaultTypeLabel =
+    accommodationType === 'resort'
+      ? 'Island Resort'
+      : accommodationType === 'penginapan'
+        ? 'Penginapan / Inn'
+        : 'Beachfront Bungalow';
+  const coverUrl = sanitizeImageUrl(
+    b.imageUrl,
+    '/src/assets/images/homestay_beachfront_villa_1797865957317.jpg'
+  );
+  const gallery = sanitizeImageArray(b.gallery, coverUrl);
+  const resolvedCover = gallery[0] ?? coverUrl;
   const newStay: Homestay = {
     id: `home-${crypto.randomUUID().slice(0, 8)}`,
+    accommodationType,
     title,
     island: typeof b.island === 'string' && b.island.trim() ? b.island.trim() : 'Raja Ampat',
-    typeLabel: sanitizeLocalized(b.typeLabel, 'Beachfront Bungalow'),
+    typeLabel: sanitizeLocalized(b.typeLabel, defaultTypeLabel),
     pricePerNightIdr: toClampedInt(b.pricePerNightIdr, 0, 0, 500000000),
     capacity: toClampedInt(b.capacity, 2, 1, 20),
-    imageUrl: sanitizeImageUrl(
-      b.imageUrl,
-      '/src/assets/images/homestay_beachfront_villa_1797865957317.jpg'
-    ),
+    imageUrl: resolvedCover,
+    gallery,
     summary: sanitizeLocalized(b.summary, title.en),
     amenities: sanitizeStringArray(b.amenities),
     mealsIncluded: Boolean(b.mealsIncluded ?? true),
+    checkInOut: typeof b.checkInOut === 'string' ? b.checkInOut.trim().slice(0, 60) : '',
+    distanceNote: typeof b.distanceNote === 'string' ? b.distanceNote.trim().slice(0, 120) : '',
   };
   store.catalog.homestays.push(newStay);
   persistStore();
@@ -705,23 +766,36 @@ app.put('/api/admin/homestays/:id', requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = store.catalog.homestays.findIndex((h) => h.id === id);
   if (idx === -1) {
-    res.status(404).json({ error: 'Homestay not found' });
+    res.status(404).json({ error: 'Accommodation not found' });
     return;
   }
   const existing = store.catalog.homestays[idx];
   const b = req.body as Record<string, unknown>;
+  const coverUrl = sanitizeImageUrl(b.imageUrl, existing.imageUrl);
+  const gallery = b.gallery !== undefined
+    ? sanitizeImageArray(b.gallery, coverUrl)
+    : sanitizeImageArray(existing.gallery, coverUrl);
+  const resolvedCover = gallery.includes(coverUrl) ? coverUrl : gallery[0] ?? coverUrl;
   const updated: Homestay = {
     ...existing,
+    accommodationType: sanitizeAccommodationType(b.accommodationType, existing.accommodationType),
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     island: typeof b.island === 'string' && b.island.trim() ? b.island.trim() : existing.island,
     typeLabel: sanitizeLocalized(b.typeLabel ?? existing.typeLabel, existing.typeLabel.id),
     pricePerNightIdr: toClampedInt(b.pricePerNightIdr, existing.pricePerNightIdr, 0, 500000000),
     capacity: toClampedInt(b.capacity, existing.capacity, 1, 20),
-    imageUrl: sanitizeImageUrl(b.imageUrl, existing.imageUrl),
+    imageUrl: resolvedCover,
+    gallery,
     summary: sanitizeLocalized(b.summary ?? existing.summary, existing.summary.id),
     amenities: b.amenities ? sanitizeStringArray(b.amenities) : existing.amenities,
     mealsIncluded:
       typeof b.mealsIncluded === 'boolean' ? b.mealsIncluded : existing.mealsIncluded,
+    checkInOut:
+      typeof b.checkInOut === 'string' ? b.checkInOut.trim().slice(0, 60) : existing.checkInOut,
+    distanceNote:
+      typeof b.distanceNote === 'string'
+        ? b.distanceNote.trim().slice(0, 120)
+        : existing.distanceNote,
   };
   store.catalog.homestays[idx] = updated;
   persistStore();
@@ -733,7 +807,7 @@ app.delete('/api/admin/homestays/:id', requireAdmin, (req, res) => {
   const before = store.catalog.homestays.length;
   store.catalog.homestays = store.catalog.homestays.filter((h) => h.id !== id);
   if (store.catalog.homestays.length === before) {
-    res.status(404).json({ error: 'Homestay not found' });
+    res.status(404).json({ error: 'Accommodation not found' });
     return;
   }
   persistStore();
@@ -744,8 +818,16 @@ app.delete('/api/admin/homestays/:id', requireAdmin, (req, res) => {
 app.post('/api/admin/diving', requireAdmin, (req, res) => {
   const b = req.body as Record<string, unknown>;
   const title = sanitizeLocalized(b.title, 'New Diving Package');
+  const diveType = sanitizeDiveType(b.diveType, 'fundive');
+  const coverUrl = sanitizeImageUrl(
+    b.imageUrl,
+    '/src/assets/images/diving_manta_coral_reef_1797865957885.jpg'
+  );
+  const gallery = sanitizeImageArray(b.gallery, coverUrl);
+  const resolvedCover = gallery[0] ?? coverUrl;
   const newDive: DivingPackage = {
     id: `dive-${crypto.randomUUID().slice(0, 8)}`,
+    diveType,
     title,
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : 'Dampier Strait',
     level:
@@ -753,13 +835,15 @@ app.post('/api/admin/diving', requireAdmin, (req, res) => {
     divesCount: toClampedInt(b.divesCount, 2, 1, 12),
     maxDepthMeters: toClampedInt(b.maxDepthMeters, 24, 5, 50),
     priceIdr: toClampedInt(b.priceIdr, 0, 0, 500000000),
-    imageUrl: sanitizeImageUrl(
-      b.imageUrl,
-      '/src/assets/images/diving_manta_coral_reef_1797865957885.jpg'
-    ),
+    imageUrl: resolvedCover,
+    gallery,
     summary: sanitizeLocalized(b.summary, title.en),
     highlights: sanitizeStringArray(b.highlights),
+    includes: sanitizeStringArray(b.includes),
     gearIncluded: Boolean(b.gearIncluded ?? true),
+    durationLabel: b.durationLabel
+      ? sanitizeLocalized(b.durationLabel, '1 Hari')
+      : undefined,
   };
   store.catalog.diving.push(newDive);
   persistStore();
@@ -775,18 +859,29 @@ app.put('/api/admin/diving/:id', requireAdmin, (req, res) => {
   }
   const existing = store.catalog.diving[idx];
   const b = req.body as Record<string, unknown>;
+  const coverUrl = sanitizeImageUrl(b.imageUrl, existing.imageUrl);
+  const gallery = b.gallery !== undefined
+    ? sanitizeImageArray(b.gallery, coverUrl)
+    : sanitizeImageArray(existing.gallery, coverUrl);
+  const resolvedCover = gallery.includes(coverUrl) ? coverUrl : gallery[0] ?? coverUrl;
   const updated: DivingPackage = {
     ...existing,
+    diveType: sanitizeDiveType(b.diveType, existing.diveType),
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : existing.site,
     level: typeof b.level === 'string' && b.level.trim() ? b.level.trim() : existing.level,
     divesCount: toClampedInt(b.divesCount, existing.divesCount, 1, 12),
     maxDepthMeters: toClampedInt(b.maxDepthMeters, existing.maxDepthMeters, 5, 50),
     priceIdr: toClampedInt(b.priceIdr, existing.priceIdr, 0, 500000000),
-    imageUrl: sanitizeImageUrl(b.imageUrl, existing.imageUrl),
+    imageUrl: resolvedCover,
+    gallery,
     summary: sanitizeLocalized(b.summary ?? existing.summary, existing.summary.id),
     highlights: b.highlights ? sanitizeStringArray(b.highlights) : existing.highlights,
+    includes: b.includes ? sanitizeStringArray(b.includes) : existing.includes,
     gearIncluded: typeof b.gearIncluded === 'boolean' ? b.gearIncluded : existing.gearIncluded,
+    durationLabel: b.durationLabel
+      ? sanitizeLocalized(b.durationLabel, existing.durationLabel?.id ?? '1 Hari')
+      : existing.durationLabel,
   };
   store.catalog.diving[idx] = updated;
   persistStore();

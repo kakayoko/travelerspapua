@@ -91,7 +91,7 @@ export const SHOWCASE_COPY = {
   },
   mobileNav: {
     trips: { id: 'Trip', en: 'Trips', de: 'Touren', ja: 'ツアー' },
-    homestays: { id: 'Homestay', en: 'Stay', de: 'Stay', ja: '宿泊' },
+    homestays: { id: 'Akomodasi', en: 'Stays', de: 'Stays', ja: '宿泊' },
     diving: { id: 'Diving', en: 'Dive', de: 'Tauchen', ja: 'ダイブ' },
     updates: { id: 'Info 2026', en: '2026 Info', de: 'Info 2026', ja: '2026情報' },
     book: { id: 'Pesan', en: 'Book', de: 'Buchen', ja: '予約' },
