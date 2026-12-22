@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import { SEED_BOOKINGS, SEED_CATALOG } from './src/data/seedData';
 import type {
   Booking,
@@ -744,6 +743,7 @@ app.put('/api/admin/promo', requireAdmin, (req, res) => {
 
 async function startServer() {
   if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -752,6 +752,9 @@ async function startServer() {
   } else {
     const distDir = path.resolve(ROOT_DIR, 'dist');
     app.use(express.static(distDir));
+    app.all('/api/*', (_req, res) => {
+      res.status(404).json({ error: 'API endpoint not found' });
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
