@@ -105,6 +105,11 @@ export function ItemDetailModal({
   const diveSubtypeLabel = isDiving
     ? (() => {
         const sub = selection.item.diveType || 'fundive';
+        if (sub === 'snorkeling') {
+          if (language === 'de') return 'Schnorcheln';
+          if (language === 'ja') return 'シュノーケリング';
+          return 'Snorkeling';
+        }
         if (language === 'en') {
           return sub === 'course' ? 'Course' : sub === 'liveaboard' ? 'Liveaboard' : 'Fun Dive';
         }
@@ -366,17 +371,31 @@ export function ItemDetailModal({
                   <p className="font-semibold text-[#062844]">{diveSubtypeLabel}</p>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#4a6572]">{t.card.dives}</span>
+                  <span className="text-[11px] text-[#4a6572]">
+                    {selection.item.diveType === 'snorkeling'
+                      ? language === 'en' || language === 'de'
+                        ? 'Spots'
+                        : language === 'ja'
+                          ? 'スポット'
+                          : 'Spot'
+                      : t.card.dives}
+                  </span>
                   <p className="font-semibold text-[#062844] tabular-nums">
-                    {selection.item.divesCount}x
+                    {selection.item.diveType === 'snorkeling'
+                      ? `${selection.item.divesCount} ${
+                          language === 'ja' ? '箇所' : language === 'en' || language === 'de' ? 'Spots' : 'Spot'
+                        }`
+                      : `${selection.item.divesCount}x`}
                   </p>
                 </div>
-                <div>
-                  <span className="text-[11px] text-[#4a6572]">{t.card.maxDepth}</span>
-                  <p className="font-semibold text-[#062844] tabular-nums">
-                    {selection.item.maxDepthMeters} m
-                  </p>
-                </div>
+                {selection.item.diveType !== 'snorkeling' && (
+                  <div>
+                    <span className="text-[11px] text-[#4a6572]">{t.card.maxDepth}</span>
+                    <p className="font-semibold text-[#062844] tabular-nums">
+                      {selection.item.maxDepthMeters} m
+                    </p>
+                  </div>
+                )}
                 <div>
                   <span className="text-[11px] text-[#4a6572]">Level</span>
                   <p className="font-semibold text-[#062844]">{selection.item.level}</p>

@@ -74,21 +74,21 @@ export function HeroSection({
               {t.hero.subtitle}
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <div className="mt-5 flex flex-wrap items-center justify-start gap-2.5 sm:mt-6 sm:gap-3">
               <button
                 type="button"
                 onClick={onOpenBooking}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#14845b] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1c9c6d] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-0 sm:w-auto"
+                className="inline-flex w-auto items-center justify-center gap-1.5 rounded-lg bg-[#14845b] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1c9c6d] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {t.hero.primaryCta}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
               {isPromoActive(promo) && (
                 <button
                   type="button"
                   onClick={onOpenPromo}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-white/35 bg-white/12 px-5 py-3 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/22 whitespace-nowrap shrink-0 sm:min-h-0 sm:w-auto"
+                  className="inline-flex w-auto items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/12 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/22 whitespace-nowrap shrink-0"
                 >
                   {t.hero.promoCta}
                   {promo.discountPercent > 0 ? ` · -${promo.discountPercent}%` : ''}

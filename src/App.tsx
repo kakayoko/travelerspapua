@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Compass, Images, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Compass, ShieldCheck, Users } from 'lucide-react';
 import type {
   AccommodationType,
   CatalogData,
@@ -33,17 +33,22 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { ShareButton } from './components/ShareButton';
 import { AccommodationCard } from './components/AccommodationCard';
 import { AccommodationsPage } from './components/AccommodationsPage';
+import { SnorkelingDivingCard } from './components/SnorkelingDivingCard';
+import { SnorkelingDivingPage } from './components/SnorkelingDivingPage';
 
-function resolveViewFromHash(hash: string): 'home' | 'accommodations' | 'admin' {
+function resolveViewFromHash(
+  hash: string
+): 'home' | 'accommodations' | 'diving' | 'admin' {
   if (hash === '#admin') return 'admin';
   if (hash === '#akomodasi' || hash === '#accommodations') return 'accommodations';
+  if (hash === '#snorkeling-diving' || hash === '#diving') return 'diving';
   return 'home';
 }
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('id');
   const [currency, setCurrency] = useState<Currency>('IDR');
-  const [view, setView] = useState<'home' | 'accommodations' | 'admin'>(() =>
+  const [view, setView] = useState<'home' | 'accommodations' | 'diving' | 'admin'>(() =>
     resolveViewFromHash(window.location.hash)
   );
 
@@ -65,18 +70,7 @@ export default function App() {
   // In-memory Bearer session token for Admin (never persisted in localStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
 
-  const [diveFilter, setDiveFilter] = useState<'all' | DiveType>('all');
-
   const t = TRANSLATIONS[language];
-
-  const diveFilterLabels: Record<'all' | DiveType, string> =
-    language === 'en'
-      ? { all: 'All', fundive: 'Fun Dive', course: 'Course', liveaboard: 'Liveaboard' }
-      : language === 'de'
-        ? { all: 'Alle', fundive: 'Fun Dive', course: 'Kurs', liveaboard: 'Safari / Liveaboard' }
-        : language === 'ja'
-          ? { all: 'すべて', fundive: 'ファンダイブ', course: '講習', liveaboard: 'サファリ' }
-          : { all: 'Semua', fundive: 'Fun Dive', course: 'Kursus', liveaboard: 'Liveaboard' };
 
   // Homepage only shows a compact highlight (diverse sample), never the entire accommodation list
   const highlightedHomestays = (() => {
@@ -99,10 +93,26 @@ export default function App() {
     return picked;
   })();
 
-  const filteredDiving =
-    diveFilter === 'all'
-      ? catalog.diving
-      : catalog.diving.filter((dive) => (dive.diveType || 'fundive') === diveFilter);
+  // Homepage only shows a compact highlight (diverse sample), never the entire snorkeling & diving list
+  const highlightedDiving = (() => {
+    const all = catalog.diving;
+    if (all.length === 0) return [];
+    const maxHighlight = all.length > 3 ? 3 : Math.max(1, all.length - 1);
+    const picked: typeof all = [];
+    const preferredOrder: DiveType[] = ['snorkeling', 'fundive', 'course', 'liveaboard'];
+    for (const type of preferredOrder) {
+      if (picked.length >= maxHighlight) break;
+      const match = all.find(
+        (d) => (d.diveType || 'fundive') === type && !picked.some((p) => p.id === d.id)
+      );
+      if (match) picked.push(match);
+    }
+    for (const pkg of all) {
+      if (picked.length >= maxHighlight) break;
+      if (!picked.some((p) => p.id === pkg.id)) picked.push(pkg);
+    }
+    return picked;
+  })();
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -134,7 +144,7 @@ export default function App() {
 
   // Ensure standalone views always start at the top so content clears the sticky header
   useEffect(() => {
-    if (view === 'admin' || view === 'accommodations') {
+    if (view === 'admin' || view === 'accommodations' || view === 'diving') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [view]);
@@ -175,11 +185,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const openDiving = () => {
+    window.location.hash = '#snorkeling-diving';
+    setView('diving');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   const goHome = () => {
     if (
       window.location.hash === '#admin' ||
       window.location.hash === '#akomodasi' ||
-      window.location.hash === '#accommodations'
+      window.location.hash === '#accommodations' ||
+      window.location.hash === '#snorkeling-diving' ||
+      window.location.hash === '#diving'
     ) {
       history.replaceState(null, '', window.location.pathname);
     }
@@ -189,6 +207,10 @@ export default function App() {
   const navigateSection = (sectionId: string) => {
     if (sectionId === 'homestays' || sectionId === 'accommodations') {
       openAccommodations();
+      return;
+    }
+    if (sectionId === 'diving' || sectionId === 'snorkeling-diving') {
+      openDiving();
       return;
     }
     goHome();
@@ -225,6 +247,24 @@ export default function App() {
           ? 'ラジャアンパットの宿泊施設から一部をピックアップ。全件・検索・比較は宿泊施設ページでご覧いただけます。'
           : 'Cuplikan pilihan menginap di Raja Ampat. Buka halaman Akomodasi untuk melihat semua homestay, resort, dan penginapan lengkap.';
 
+  const viewAllDivingLabel =
+    language === 'en'
+      ? `View All Snorkeling & Diving (${catalog.diving.length})`
+      : language === 'de'
+        ? `Alle Schnorcheln & Tauchen (${catalog.diving.length})`
+        : language === 'ja'
+          ? `すべてを見る (${catalog.diving.length})`
+          : `Lihat Semua Snorkeling & Diving (${catalog.diving.length})`;
+
+  const divingHighlightSubtitle =
+    language === 'en'
+      ? 'A curated preview of snorkeling and dive packages. Open the full page to browse, filter, and compare every option.'
+      : language === 'de'
+        ? 'Eine kleine Auswahl an Schnorchel- und Tauchpaketen. Öffnen Sie die Gesamtseite für alle Optionen und Filter.'
+        : language === 'ja'
+          ? 'シュノーケリング＆ダイビングから一部をピックアップ。全件・検索・比較は専用ページでご覧いただけます。'
+          : 'Cuplikan pilihan snorkeling & diving di Raja Ampat. Buka halaman lengkap untuk melihat semua paket, filter, dan detail.';
+
   return (
     <div className="flex min-h-screen flex-col bg-[#f6faf9] text-[#173142]">
       <Header
@@ -236,6 +276,7 @@ export default function App() {
         onOpenBooking={() => openBooking('trip')}
         onOpenAdmin={openAdmin}
         onOpenAccommodations={openAccommodations}
+        onOpenDiving={openDiving}
         onGoHome={goHome}
       />
 
@@ -260,6 +301,17 @@ export default function App() {
             setDetailSelection({ category: 'homestay', item: stay })
           }
           onBook={(stayId) => openBooking('homestay', stayId)}
+        />
+      ) : view === 'diving' ? (
+        <SnorkelingDivingPage
+          packages={catalog.diving}
+          language={language}
+          currency={currency}
+          onBackHome={goHome}
+          onViewDetails={(pkg) =>
+            setDetailSelection({ category: 'diving', item: pkg })
+          }
+          onBook={(pkgId) => openBooking('diving', pkgId)}
         />
       ) : (
         <main className="flex-1">
@@ -524,7 +576,7 @@ export default function App() {
             </div>
           </section>
 
-          {/* Section 3: Diving Packages (Compact 4-Column Filterable Grid) */}
+          {/* Section 3: Snorkeling & Diving Highlight (Full page lives at #snorkeling-diving) */}
           <section
             id="diving"
             className="mx-auto max-w-7xl scroll-mt-16 px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
@@ -535,184 +587,48 @@ export default function App() {
                   {t.sections.divingEyebrow}
                 </p>
                 <h2 className="mt-0.5 font-display text-xl font-semibold tracking-tight text-[#062844] sm:text-2xl">
-                  {t.sections.divingTitle}
+                  {language === 'en'
+                    ? 'Featured Snorkeling & Diving'
+                    : language === 'de'
+                      ? 'Ausgewähltes Schnorcheln & Tauchen'
+                      : language === 'ja'
+                        ? 'ピックアップ シュノーケル＆ダイビング'
+                        : 'Highlight Snorkeling & Diving'}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-[#4a6572] sm:text-sm">
-                  {t.sections.divingSubtitle}
+                  {divingHighlightSubtitle}
                 </p>
               </div>
 
-              {/* Segmented diving filter */}
-              <div
-                className="inline-flex flex-wrap gap-1 self-start rounded-lg border border-[#d4e5e2] bg-white p-1 sm:self-end"
-                role="tablist"
-                aria-label={t.sections.divingTitle}
-              >
-                {(['all', 'fundive', 'course', 'liveaboard'] as const).map((key) => {
-                  const active = diveFilter === key;
-                  const count =
-                    key === 'all'
-                      ? catalog.diving.length
-                      : catalog.diving.filter((d) => (d.diveType || 'fundive') === key)
-                          .length;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setDiveFilter(key)}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#0a7e8c] text-white shadow-sm'
-                          : 'text-[#365160] hover:bg-[#edf5f4]'
-                      }`}
-                    >
-                      {diveFilterLabels[key]} ({count})
-                    </button>
-                  );
-                })}
-              </div>
+              {catalog.diving.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openDiving}
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-[#0a7e8c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0e4f7a] sm:self-end whitespace-nowrap"
+                >
+                  {viewAllDivingLabel}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
-            {filteredDiving.length === 0 ? (
+            {highlightedDiving.length === 0 ? (
               <p className="mt-5 text-sm text-[#4a6572]">{t.common.emptyState}</p>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredDiving.map((dive) => {
-                  const title = getLocalizedValue(dive.title, language);
-                  const summary = getLocalizedValue(dive.summary, language);
-                  const subtype = dive.diveType || 'fundive';
-                  const duration = dive.durationLabel
-                    ? getLocalizedValue(dive.durationLabel, language)
-                    : '';
-                  const photoCount = Math.max(
-                    dive.gallery?.length || 0,
-                    dive.imageUrl ? 1 : 0
-                  );
-                  const previewItems = dive.highlights.slice(0, 3);
-                  const remainingItems = Math.max(
-                    0,
-                    dive.highlights.length - previewItems.length
-                  );
-
-                  return (
-                    <article
-                      key={dive.id}
-                      className="group flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white transition-shadow duration-200 hover:shadow-md"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDetailSelection({ category: 'diving', item: dive })
-                        }
-                        className="relative h-28 w-full overflow-hidden text-left sm:h-32"
-                      >
-                        <ResilientImage
-                          src={dive.imageUrl}
-                          alt={title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                          fallbackLabel={title}
-                        />
-                        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-1.5 p-2">
-                          <span className="rounded-md bg-[#0a7e8c]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
-                            {diveFilterLabels[subtype]}
-                          </span>
-                          {photoCount > 1 && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs tabular-nums">
-                              <Images className="h-2.5 w-2.5" aria-hidden="true" />
-                              {photoCount}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-
-                      <div className="flex flex-1 flex-col justify-between p-3">
-                        <div>
-                          <p className="truncate text-[10px] font-medium text-[#0a7e8c]">
-                            {dive.site}
-                            {duration ? ` · ${duration}` : ''}
-                          </p>
-                          <h3 className="mt-0.5 line-clamp-2 font-display text-[15px] font-semibold leading-snug text-[#062844]">
-                            {title}
-                          </h3>
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#4a6572]">
-                            {summary}
-                          </p>
-
-                          <div className="mt-2 space-y-0.5 text-[10px] text-[#365160]">
-                            <p className="truncate font-medium">
-                              {dive.divesCount} {t.card.dives} · {dive.maxDepthMeters}m ·{' '}
-                              {dive.level}
-                            </p>
-                            {dive.gearIncluded && (
-                              <p className="truncate font-medium text-[#14845b]">
-                                {t.card.gearIncluded}
-                              </p>
-                            )}
-                          </div>
-
-                          {previewItems.length > 0 && (
-                            <ul className="mt-2 space-y-0.5 border-t border-[#e8f1ef] pt-2 text-[10px] leading-snug text-[#365160]">
-                              {previewItems.map((hl, idx) => (
-                                <li key={`${hl}-${idx}`} className="truncate">
-                                  • {hl}
-                                </li>
-                              ))}
-                              {remainingItems > 0 && (
-                                <li className="font-semibold text-[#0a7e8c]">
-                                  +{remainingItems}{' '}
-                                  {language === 'en'
-                                    ? 'more details'
-                                    : language === 'de'
-                                      ? 'weitere Details'
-                                      : language === 'ja'
-                                        ? '件の詳細'
-                                        : 'detail lainnya'}
-                                </li>
-                              )}
-                            </ul>
-                          )}
-                        </div>
-
-                        <div className="mt-2.5 border-t border-[#e8f1ef] pt-2.5">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="font-mono text-sm font-semibold text-[#062844] tabular-nums">
-                              {formatPrice(dive.priceIdr, currency)}
-                            </p>
-                            <p className="text-[10px] text-[#4a6572]">{t.card.perPerson}</p>
-                          </div>
-                          <div className="mt-2 flex items-center gap-1.5">
-                            <ShareButton
-                              title={title}
-                              text={`${dive.site} · ${dive.divesCount} ${t.card.dives} · ${formatPrice(dive.priceIdr, currency)}`}
-                              url={`${window.location.origin}${window.location.pathname}#diving`}
-                              language={language}
-                              variant="icon"
-                              className="h-7 w-7"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDetailSelection({ category: 'diving', item: dive })
-                              }
-                              className="h-7 flex-1 rounded-lg border border-[#c3d9d5] bg-white px-2 text-[11px] font-semibold text-[#062844] transition-colors hover:bg-[#edf5f4] whitespace-nowrap"
-                            >
-                              {t.card.viewDetails}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openBooking('diving', dive.id)}
-                              className="h-7 flex-1 rounded-lg bg-[#0a7e8c] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#0e4f7a] whitespace-nowrap"
-                            >
-                              {t.card.bookThis}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {highlightedDiving.map((pkg) => (
+                  <SnorkelingDivingCard
+                    key={pkg.id}
+                    item={pkg}
+                    language={language}
+                    currency={currency}
+                    shareUrl={`${window.location.origin}${window.location.pathname}#snorkeling-diving`}
+                    onViewDetails={(selected) =>
+                      setDetailSelection({ category: 'diving', item: selected })
+                    }
+                    onBook={(pkgId) => openBooking('diving', pkgId)}
+                  />
+                ))}
               </div>
             )}
           </section>

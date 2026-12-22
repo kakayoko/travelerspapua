@@ -36,7 +36,7 @@ export interface TripPackage {
 }
 
 export type AccommodationType = 'homestay' | 'resort' | 'penginapan';
-export type DiveType = 'fundive' | 'course' | 'liveaboard';
+export type DiveType = 'snorkeling' | 'fundive' | 'course' | 'liveaboard';
 
 export interface Homestay {
   id: string;

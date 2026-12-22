@@ -87,7 +87,11 @@ function loadStore(): StoreSchema {
         diving: rawDiving.map((d) => ({
           ...d,
           diveType:
-            d.diveType === 'course' || d.diveType === 'liveaboard' ? d.diveType : 'fundive',
+            d.diveType === 'snorkeling' ||
+            d.diveType === 'course' ||
+            d.diveType === 'liveaboard'
+              ? d.diveType
+              : 'fundive',
           gallery:
             Array.isArray(d.gallery) && d.gallery.length > 0 ? d.gallery : [d.imageUrl],
         })),
@@ -311,7 +315,14 @@ function sanitizeAccommodationType(raw: unknown, fallback: AccommodationType = '
 }
 
 function sanitizeDiveType(raw: unknown, fallback: DiveType = 'fundive'): DiveType {
-  if (raw === 'fundive' || raw === 'course' || raw === 'liveaboard') return raw;
+  if (
+    raw === 'snorkeling' ||
+    raw === 'fundive' ||
+    raw === 'course' ||
+    raw === 'liveaboard'
+  ) {
+    return raw;
+  }
   return fallback;
 }
 
@@ -814,10 +825,10 @@ app.delete('/api/admin/homestays/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-// Protected Admin Diving CRUD
+// Protected Admin Snorkeling & Diving CRUD
 app.post('/api/admin/diving', requireAdmin, (req, res) => {
   const b = req.body as Record<string, unknown>;
-  const title = sanitizeLocalized(b.title, 'New Diving Package');
+  const title = sanitizeLocalized(b.title, 'New Snorkeling / Diving Package');
   const diveType = sanitizeDiveType(b.diveType, 'fundive');
   const coverUrl = sanitizeImageUrl(
     b.imageUrl,
@@ -832,8 +843,8 @@ app.post('/api/admin/diving', requireAdmin, (req, res) => {
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : 'Dampier Strait',
     level:
       typeof b.level === 'string' && b.level.trim() ? b.level.trim() : 'Open Water / Advanced',
-    divesCount: toClampedInt(b.divesCount, 2, 1, 12),
-    maxDepthMeters: toClampedInt(b.maxDepthMeters, 24, 5, 50),
+    divesCount: toClampedInt(b.divesCount, 2, 1, 30),
+    maxDepthMeters: toClampedInt(b.maxDepthMeters, diveType === 'snorkeling' ? 5 : 24, 1, 50),
     priceIdr: toClampedInt(b.priceIdr, 0, 0, 500000000),
     imageUrl: resolvedCover,
     gallery,
@@ -854,7 +865,7 @@ app.put('/api/admin/diving/:id', requireAdmin, (req, res) => {
   const { id } = req.params;
   const idx = store.catalog.diving.findIndex((d) => d.id === id);
   if (idx === -1) {
-    res.status(404).json({ error: 'Diving package not found' });
+    res.status(404).json({ error: 'Snorkeling / diving package not found' });
     return;
   }
   const existing = store.catalog.diving[idx];
@@ -870,8 +881,8 @@ app.put('/api/admin/diving/:id', requireAdmin, (req, res) => {
     title: sanitizeLocalized(b.title ?? existing.title, existing.title.id),
     site: typeof b.site === 'string' && b.site.trim() ? b.site.trim() : existing.site,
     level: typeof b.level === 'string' && b.level.trim() ? b.level.trim() : existing.level,
-    divesCount: toClampedInt(b.divesCount, existing.divesCount, 1, 12),
-    maxDepthMeters: toClampedInt(b.maxDepthMeters, existing.maxDepthMeters, 5, 50),
+    divesCount: toClampedInt(b.divesCount, existing.divesCount, 1, 30),
+    maxDepthMeters: toClampedInt(b.maxDepthMeters, existing.maxDepthMeters, 1, 50),
     priceIdr: toClampedInt(b.priceIdr, existing.priceIdr, 0, 500000000),
     imageUrl: resolvedCover,
     gallery,

@@ -166,7 +166,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
     nav: {
       trips: 'Paket Trip',
       homestays: 'Akomodasi',
-      diving: 'Diving',
+      diving: 'Snorkeling & Diving',
       about: 'Tentang',
       admin: 'Admin',
       bookNow: 'Pesan Sekarang',
@@ -196,10 +196,10 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       homestaysTitle: 'Akomodasi Pilihan Raja Ampat',
       homestaysSubtitle:
         'Semua pilihan homestay, eco resort, dan penginapan lokal lengkap dengan foto, fasilitas, serta harga transparan per malam.',
-      divingEyebrow: 'Surga Bawah Laut',
-      divingTitle: 'Paket Diving & Kursus',
+      divingEyebrow: 'Snorkeling · Fun Dive · Kursus · Liveaboard',
+      divingTitle: 'Snorkeling & Diving Raja Ampat',
       divingSubtitle:
-        'Pilihan fun dive, sertifikasi pemula, dan dive safari lengkap dengan galeri foto, fasilitas kapal, serta harga jelas.',
+        'Pilihan tur snorkeling karang dangkal, fun dive, sertifikasi pemula, dan dive safari lengkap dengan galeri foto, peralatan, serta harga jelas.',
       aboutEyebrow: 'Tentang travelespapua.com',
       aboutTitle: 'Operator lokal resmi di Sorong dan Waisai',
       aboutBody:
@@ -251,7 +251,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       categoryLabel: 'Kategori Layanan',
       catTrip: 'Paket Trip',
       catHomestay: 'Akomodasi',
-      catDiving: 'Paket Diving',
+      catDiving: 'Snorkeling & Diving',
       packageLabel: 'Pilih Paket / Akomodasi',
       nameLabel: 'Nama Lengkap',
       namePlaceholder: 'Contoh: Hendra Wijaya',
@@ -310,7 +310,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       tabBookings: 'Booking Masuk',
       tabTrips: 'Paket Trip',
       tabHomestays: 'Akomodasi',
-      tabDiving: 'Diving',
+      tabDiving: 'Snorkeling & Diving',
       tabPromo: 'Popup Promo',
     },
     common: {
@@ -324,7 +324,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
     nav: {
       trips: 'Trips',
       homestays: 'Accommodations',
-      diving: 'Diving',
+      diving: 'Snorkeling & Diving',
       about: 'About',
       admin: 'Admin',
       bookNow: 'Book Now',
@@ -354,10 +354,10 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       homestaysTitle: 'Raja Ampat Accommodations',
       homestaysSubtitle:
         'Browse homestays, eco resorts, and harbor guesthouses with multi-photo galleries, full amenities, and transparent nightly rates.',
-      divingEyebrow: 'Underwater World',
-      divingTitle: 'Diving Packages & Courses',
+      divingEyebrow: 'Snorkeling · Fun Dive · Course · Liveaboard',
+      divingTitle: 'Snorkeling & Diving in Raja Ampat',
       divingSubtitle:
-        'Explore fun dives, certification courses, and dive safaris with photos, equipment details, and clear pricing.',
+        'Browse shallow reef snorkeling tours, fun dives, certification courses, and dive safaris with photos, equipment details, and clear pricing.',
       aboutEyebrow: 'About travelespapua.com',
       aboutTitle: 'Locally operated in Sorong and Waisai',
       aboutBody:
@@ -409,7 +409,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       categoryLabel: 'Service Category',
       catTrip: 'Trip Package',
       catHomestay: 'Accommodation',
-      catDiving: 'Diving Package',
+      catDiving: 'Snorkeling & Diving',
       packageLabel: 'Select Package / Stay',
       nameLabel: 'Full Name',
       namePlaceholder: 'e.g. Sarah Jenkins',
@@ -468,7 +468,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       tabBookings: 'Bookings',
       tabTrips: 'Trips',
       tabHomestays: 'Accommodations',
-      tabDiving: 'Diving',
+      tabDiving: 'Snorkeling & Diving',
       tabPromo: 'Promo Popup',
     },
     common: {
@@ -482,7 +482,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
     nav: {
       trips: 'Touren',
       homestays: 'Unterkünfte',
-      diving: 'Tauchen',
+      diving: 'Schnorcheln & Tauchen',
       about: 'Über uns',
       admin: 'Admin',
       bookNow: 'Jetzt buchen',
@@ -512,10 +512,10 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       homestaysTitle: 'Unterkünfte in Raja Ampat',
       homestaysSubtitle:
         'Alle Homestays, Öko-Resorts und Gästehäuser mit Fotogalerie, Ausstattung und transparenten Preisen pro Nacht.',
-      divingEyebrow: 'Unterwasserwelt',
-      divingTitle: 'Tauchpakete & Kurse',
+      divingEyebrow: 'Schnorcheln · Fun Dive · Kurs · Safari',
+      divingTitle: 'Schnorcheln & Tauchen in Raja Ampat',
       divingSubtitle:
-        'Fun Dives, Tauchkurse und Safaris mit Fotogalerie, Ausrüstung und klaren Preisen.',
+        'Schnorcheltouren, Fun Dives, Tauchkurse und Safaris mit Fotogalerie, Ausrüstung und klaren Preisen.',
       aboutEyebrow: 'Über travelespapua.com',
       aboutTitle: 'Lokal geführt in Sorong und Waisai',
       aboutBody:
@@ -564,7 +564,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       categoryLabel: 'Kategorie',
       catTrip: 'Reisepaket',
       catHomestay: 'Unterkunft',
-      catDiving: 'Tauchpaket',
+      catDiving: 'Schnorcheln & Tauchen',
       packageLabel: 'Paket / Unterkunft wählen',
       nameLabel: 'Vollständiger Name',
       namePlaceholder: 'z.B. Lukas Weber',
@@ -622,7 +622,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       tabBookings: 'Buchungen',
       tabTrips: 'Touren',
       tabHomestays: 'Unterkünfte',
-      tabDiving: 'Tauchen',
+      tabDiving: 'Schnorcheln & Tauchen',
       tabPromo: 'Promo-Popup',
     },
     common: {
@@ -636,7 +636,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
     nav: {
       trips: 'ツアー',
       homestays: '宿泊施設',
-      diving: 'ダイビング',
+      diving: 'シュノーケリング & ダイビング',
       about: '案内',
       admin: '管理',
       bookNow: '予約する',
@@ -664,9 +664,9 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       homestaysEyebrow: 'ホームステイ · リゾート · ゲストハウス',
       homestaysTitle: 'ラジャアンパット宿泊施設',
       homestaysSubtitle: '全ホームステイ・エコリゾート・ゲストハウスの写真、設備、料金を一覧でご覧いただけます。',
-      divingEyebrow: '海の世界',
-      divingTitle: 'ダイビングパッケージ・講習',
-      divingSubtitle: 'ファンダイブ、講習コース、サファリの写真・機材・料金をまとめて比較できます。',
+      divingEyebrow: 'シュノーケリング · ファンダイブ · 講習 · サファリ',
+      divingTitle: 'シュノーケリング & ダイビング',
+      divingSubtitle: '浅瀬のシュノーケルツアー、ファンダイブ、講習コース、サファリの写真・機材・料金をまとめて比較できます。',
       aboutEyebrow: 'travelespapua.com について',
       aboutTitle: 'ソロン・ワイサイ拠点の現地オペレーター',
       aboutBody:
@@ -714,7 +714,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       categoryLabel: '予約種別',
       catTrip: 'ツアーパッケージ',
       catHomestay: '宿泊施設',
-      catDiving: 'ダイビング',
+      catDiving: 'シュノーケリング & ダイビング',
       packageLabel: 'プラン・宿泊施設を選択',
       nameLabel: 'お名前（ローマ字）',
       namePlaceholder: '例: Kenji Sato',
@@ -771,7 +771,7 @@ export const TRANSLATIONS: Record<Language, UiCopy> = {
       tabBookings: '予約一覧',
       tabTrips: 'ツアー',
       tabHomestays: '宿泊施設',
-      tabDiving: 'ダイビング',
+      tabDiving: 'シュノーケリング & ダイビング',
       tabPromo: 'ポップアップ',
     },
     common: {

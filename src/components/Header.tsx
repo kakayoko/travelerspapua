@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { LogIn, Menu, X } from 'lucide-react';
 import type { Currency, Language } from '../types';
 import { TRANSLATIONS } from '../data/translations';
 import { LocaleDropdowns } from './LocaleDropdowns';
@@ -9,12 +9,13 @@ const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_79swl79swl79swl7_97116
 interface HeaderProps {
   language: Language;
   currency: Currency;
-  activeView?: 'home' | 'accommodations' | 'admin';
+  activeView?: 'home' | 'accommodations' | 'diving' | 'admin';
   onLanguageChange: (lang: Language) => void;
   onCurrencyChange: (cur: Currency) => void;
   onOpenBooking: () => void;
   onOpenAdmin: () => void;
   onOpenAccommodations?: () => void;
+  onOpenDiving?: () => void;
   onGoHome: () => void;
 }
 
@@ -27,10 +28,13 @@ export function Header({
   onOpenBooking,
   onOpenAdmin,
   onOpenAccommodations,
+  onOpenDiving,
   onGoHome,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const t = TRANSLATIONS[language];
+  const loginLabel =
+    language === 'de' ? 'Anmelden' : language === 'ja' ? 'ログイン' : 'Login';
 
   const handleNav = (sectionId: string) => {
     setMenuOpen(false);
@@ -67,7 +71,7 @@ export function Header({
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-5 md:flex lg:gap-7"
         >
           <button
             type="button"
@@ -95,8 +99,18 @@ export function Header({
           </button>
           <button
             type="button"
-            onClick={() => handleNav('diving')}
-            className="shrink-0 whitespace-nowrap border-b-2 border-transparent py-1 text-sm font-medium text-[#365160] transition-colors hover:border-[#0a7e8c] hover:text-[#062844]"
+            onClick={() => {
+              if (onOpenDiving) {
+                onOpenDiving();
+              } else {
+                handleNav('diving');
+              }
+            }}
+            className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors hover:border-[#0a7e8c] hover:text-[#062844] ${
+              activeView === 'diving'
+                ? 'border-[#0a7e8c] text-[#062844]'
+                : 'border-transparent text-[#365160]'
+            }`}
           >
             {t.nav.diving}
           </button>
@@ -110,13 +124,15 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAdmin}
-            className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors hover:border-[#14845b] hover:text-[#062844] ${
+            aria-label={t.nav.admin}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#062844] ${
               activeView === 'admin'
-                ? 'border-[#14845b] text-[#062844]'
-                : 'border-transparent text-[#365160]'
+                ? 'border-[#062844] bg-[#062844] text-white shadow-sm'
+                : 'border-[#062844]/20 bg-[#f4f9f8] text-[#062844] hover:border-[#062844] hover:bg-[#062844] hover:text-white'
             }`}
           >
-            {t.nav.admin}
+            <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{loginLabel}</span>
           </button>
         </nav>
 
@@ -173,8 +189,19 @@ export function Header({
             </button>
             <button
               type="button"
-              onClick={() => handleNav('diving')}
-              className="rounded-lg px-3 py-3 text-left text-base font-medium text-[#173142] hover:bg-[#f2f9fa]"
+              onClick={() => {
+                setMenuOpen(false);
+                if (onOpenDiving) {
+                  onOpenDiving();
+                } else {
+                  handleNav('diving');
+                }
+              }}
+              className={`rounded-lg px-3 py-3 text-left text-base font-medium hover:bg-[#f2f9fa] ${
+                activeView === 'diving'
+                  ? 'bg-[#edf7f9] text-[#062844]'
+                  : 'text-[#173142]'
+              }`}
             >
               {t.nav.diving}
             </button>
@@ -191,9 +218,15 @@ export function Header({
                 setMenuOpen(false);
                 onOpenAdmin();
               }}
-              className="rounded-lg px-3 py-3 text-left text-base font-medium text-[#173142] hover:bg-[#f2f9fa]"
+              aria-label={t.nav.admin}
+              className={`mt-1 inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                activeView === 'admin'
+                  ? 'border-[#062844] bg-[#062844] text-white'
+                  : 'border-[#062844]/20 bg-[#f4f9f8] text-[#062844] hover:bg-[#062844] hover:text-white'
+              }`}
             >
-              {t.nav.admin}
+              <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{loginLabel}</span>
             </button>
           </nav>
 

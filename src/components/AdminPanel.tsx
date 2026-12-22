@@ -1,14 +1,28 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
+  BedDouble,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
   Edit2,
+  Eye,
+  EyeOff,
   ImagePlus,
   Images,
   Lock,
   LogOut,
+  MapPin,
+  Megaphone,
   Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
   Star,
   Trash2,
+  TrendingUp,
+  Waves,
   X,
 } from 'lucide-react';
 import type {
@@ -90,6 +104,7 @@ const ACCOMMODATION_TYPE_LABELS: Record<AccommodationType, string> = {
 };
 
 const DIVE_TYPE_LABELS: Record<DiveType, string> = {
+  snorkeling: 'Snorkeling',
   fundive: 'Fun Dive',
   course: 'Kursus',
   liveaboard: 'Liveaboard',
@@ -267,9 +282,13 @@ export function AdminPanel({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>('bookings');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingSearch, setBookingSearch] = useState('');
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<'all' | BookingStatus>('all');
+  const [refreshing, setRefreshing] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -817,91 +836,183 @@ export function AdminPanel({
     }
   };
 
-  // Unauthenticated View (First-Run Setup or Login)
+  const handleRefresh = async () => {
+    if (!token || refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([fetchBookings(token), refreshCatalog()]);
+      showToast('ok', isId ? 'Data terbaru berhasil dimuat.' : 'Latest data refreshed.');
+    } catch {
+      showToast('err', isId ? 'Gagal menyegarkan data.' : 'Failed to refresh data.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Unauthenticated View (Modern Split Login / First-Run Setup)
   if (!token) {
     return (
-      <main className="mx-auto flex max-w-lg flex-col justify-center scroll-mt-20 px-4 py-12 sm:py-16">
-        <button
-          type="button"
-          onClick={onBackToSite}
-          className="mb-6 inline-flex w-fit items-center gap-2 text-sm font-medium text-[#0a7e8c] hover:text-[#062844]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t.admin.backToSite}
-        </button>
+      <main className="flex min-h-[calc(100vh-4rem)] flex-col justify-center bg-[#f3f7f6] px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto w-full max-w-4xl">
+          <button
+            type="button"
+            onClick={onBackToSite}
+            className="mb-5 inline-flex w-fit items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#0a7e8c] transition-colors hover:bg-white hover:text-[#062844]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.admin.backToSite}
+          </button>
 
-        <div className="rounded-2xl border border-[#d4e5e2] bg-white p-7 shadow-sm sm:p-8">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e0f2f4] text-[#062844]">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h1 className="mt-4 font-display text-2xl font-semibold leading-tight text-[#062844]">
-            {t.admin.portalTitle}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#4a6572]">
-            {authStatus?.needsSetup ? t.admin.setupSubtitle : t.admin.loginSubtitle}
-          </p>
-
-          <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-semibold text-[#062844]"
-              >
-                {t.admin.passwordLabel}
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={authStatus?.needsSetup ? 'new-password' : 'current-password'}
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3.5 py-2.5 text-sm text-[#173142] focus:border-[#0a7e8c] focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20"
+          <div className="grid overflow-hidden rounded-2xl border border-[#d4e5e2] bg-white shadow-sm md:grid-cols-12">
+            {/* Left Editorial Brand Panel */}
+            <div className="relative hidden flex-col justify-between overflow-hidden bg-[#062844] p-8 text-white md:col-span-5 md:flex">
+              <ResilientImage
+                src="/src/assets/images/hero_raja_ampat_wayag_1797865956252.jpg"
+                alt="Raja Ampat Wayag lagoon"
+                className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+                fallbackLabel="Raja Ampat"
               />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-[#041b30]/95 via-[#062844]/75 to-[#062844]/65"
+                aria-hidden="true"
+              />
+              <div className="relative z-10">
+                <p className="text-xs font-medium tracking-wide text-[#a7f3d0]">
+                  travelespapua.com
+                </p>
+                <h2 className="mt-3 font-display text-2xl font-semibold leading-snug text-white">
+                  {isId ? 'Pusat Pengelolaan Raja Ampat' : 'Raja Ampat Operations Console'}
+                </h2>
+                <p className="mt-2.5 text-xs leading-relaxed text-[#d7eff0]">
+                  {isId
+                    ? 'Kelola pesanan tamu, paket trip, akomodasi, snorkeling & diving, serta promo dalam satu panel terpadu.'
+                    : 'Manage guest bookings, curated trips, stays, snorkeling & diving, and promotions in one workspace.'}
+                </p>
+              </div>
+              <div className="relative z-10 space-y-2 border-t border-white/15 pt-5 text-xs text-[#e2f2f5]">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#a7f3d0]" aria-hidden="true" />
+                  <span>
+                    {isId ? 'Akses aman dengan sesi terenkripsi' : 'Protected session authentication'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CalendarCheck className="h-3.5 w-3.5 shrink-0 text-[#a7f3d0]" aria-hidden="true" />
+                  <span>
+                    {isId ? 'Pantau & konfirmasi booking langsung' : 'Review & confirm bookings in real time'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {authStatus?.needsSetup && (
-              <div>
-                <label
-                  htmlFor="admin-confirm-password"
-                  className="block text-xs font-semibold text-[#062844]"
-                >
-                  {t.admin.confirmPasswordLabel}
-                </label>
-                <input
-                  id="admin-confirm-password"
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3.5 py-2.5 text-sm text-[#173142] focus:border-[#0a7e8c] focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20"
-                />
+            {/* Right Login Form */}
+            <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7 md:p-10">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf6f5] text-[#062844]">
+                <Lock className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
-            )}
-
-            {authStatus?.envManaged && (
-              <p className="rounded-lg border border-[#d4e5e2] bg-[#f2f9fa] px-3.5 py-2.5 text-xs leading-relaxed text-[#365160]">
-                {isId
-                  ? 'Kata sandi admin dikelola melalui Secret server (ADMIN_PASSWORD). Jika perlu memeriksa atau mengubahnya, buka menu Settings → Secrets.'
-                  : 'Admin password is managed by the server secret (ADMIN_PASSWORD). Check or update it in Settings → Secrets.'}
+              <h1 className="mt-4 font-display text-2xl font-semibold leading-tight text-[#062844]">
+                {t.admin.portalTitle}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4a6572]">
+                {authStatus?.needsSetup ? t.admin.setupSubtitle : t.admin.loginSubtitle}
               </p>
-            )}
 
-            {authError && (
-              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">
-                {authError}
-              </p>
-            )}
+              <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
+                <div>
+                  <label
+                    htmlFor="admin-password"
+                    className="block text-xs font-semibold text-[#062844]"
+                  >
+                    {t.admin.passwordLabel}
+                  </label>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete={authStatus?.needsSetup ? 'new-password' : 'current-password'}
+                      placeholder={isId ? 'Masukkan kata sandi admin' : 'Enter admin password'}
+                      className="w-full rounded-lg border border-[#c3d9d5] bg-[#fbfdfd] py-2.5 pl-3.5 pr-10 text-sm text-[#173142] placeholder:text-[#7a929e] transition-colors focus:border-[#0a7e8c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword
+                          ? isId
+                            ? 'Sembunyikan kata sandi'
+                            : 'Hide password'
+                          : isId
+                            ? 'Tampilkan kata sandi'
+                            : 'Show password'
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#4a6572] transition-colors hover:bg-[#edf5f4] hover:text-[#062844]"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-            <button
-              type="submit"
-              disabled={authLoading || !authStatus}
-              className="w-full rounded-lg bg-[#062844] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0a3673] disabled:opacity-60"
-            >
-              {authStatus?.needsSetup ? t.admin.setupButton : t.admin.loginButton}
-            </button>
-          </form>
+                {authStatus?.needsSetup && (
+                  <div>
+                    <label
+                      htmlFor="admin-confirm-password"
+                      className="block text-xs font-semibold text-[#062844]"
+                    >
+                      {t.admin.confirmPasswordLabel}
+                    </label>
+                    <input
+                      id="admin-confirm-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] bg-[#fbfdfd] px-3.5 py-2.5 text-sm text-[#173142] focus:border-[#0a7e8c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0a7e8c]/20"
+                    />
+                  </div>
+                )}
+
+                {authStatus?.envManaged && (
+                  <p className="rounded-lg border border-[#d4e5e2] bg-[#f4f9f8] px-3.5 py-2.5 text-xs leading-relaxed text-[#365160]">
+                    {isId
+                      ? 'Kata sandi admin dikelola melalui Secret server (ADMIN_PASSWORD). Jika perlu memeriksa atau mengubahnya, buka menu Settings → Secrets.'
+                      : 'Admin password is managed by the server secret (ADMIN_PASSWORD). Check or update it in Settings → Secrets.'}
+                  </p>
+                )}
+
+                {authError && (
+                  <div
+                    className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                    role="alert"
+                  >
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{authError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authLoading || !authStatus}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#062844] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0a3673] disabled:opacity-60"
+                >
+                  {authLoading
+                    ? isId
+                      ? 'Memverifikasi...'
+                      : 'Signing in...'
+                    : authStatus?.needsSetup
+                      ? t.admin.setupButton
+                      : t.admin.loginButton}
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
       </main>
     );
@@ -909,192 +1020,491 @@ export function AdminPanel({
 
   const pendingCount = bookings.filter((b) => b.status === 'pending').length;
   const confirmedCount = bookings.filter((b) => b.status === 'confirmed').length;
+  const cancelledCount = bookings.filter((b) => b.status === 'cancelled').length;
+  const confirmedRevenueIdr = bookings
+    .filter((b) => b.status === 'confirmed')
+    .reduce((sum, b) => sum + (b.totalIdr || 0), 0);
+
+  const normalizedSearch = bookingSearch.trim().toLowerCase();
+  const filteredBookings = bookings.filter((bk) => {
+    if (bookingStatusFilter !== 'all' && bk.status !== bookingStatusFilter) return false;
+    if (!normalizedSearch) return true;
+    const haystack = [
+      bk.code,
+      bk.guestName,
+      bk.email,
+      bk.phone,
+      bk.itemTitle,
+      bk.category,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedSearch);
+  });
+
+  const navItems: {
+    key: AdminTab;
+    label: string;
+    count?: number;
+    icon: typeof CalendarCheck;
+  }[] = [
+    { key: 'bookings', label: t.admin.tabBookings, count: bookings.length, icon: CalendarCheck },
+    { key: 'trips', label: t.admin.tabTrips, count: catalog.trips.length, icon: MapPin },
+    { key: 'homestays', label: t.admin.tabHomestays, count: catalog.homestays.length, icon: BedDouble },
+    { key: 'diving', label: t.admin.tabDiving, count: catalog.diving.length, icon: Waves },
+    {
+      key: 'promo',
+      label: t.admin.tabPromo,
+      count: promoDraft.enabled ? 1 : 0,
+      icon: Megaphone,
+    },
+  ];
+
+  const activeNavMeta = navItems.find((n) => n.key === tab) || navItems[0];
+  const tabSubtitle: Record<AdminTab, string> = isId
+    ? {
+        bookings: 'Pantau reservasi masuk, ubah status konfirmasi, dan kelola data tamu.',
+        trips: 'Kelola daftar paket ekspedisi dan rute unggulan Raja Ampat.',
+        homestays: 'Atur homestay, resort, dan penginapan beserta galeri foto & fasilitas.',
+        diving: 'Kelola paket snorkeling, fun dive, kursus, dan liveaboard.',
+        promo: 'Atur tampilan banner dan popup penawaran khusus yang tampil ke pengunjung.',
+      }
+    : {
+        bookings: 'Review incoming reservations, update status, and manage guest records.',
+        trips: 'Manage curated expedition packages and island routes.',
+        homestays: 'Maintain homestays, resorts, and guesthouses with photos and amenities.',
+        diving: 'Manage snorkeling, fun dive, certification courses, and liveaboards.',
+        promo: 'Configure the promotional banner and popup shown to site visitors.',
+      };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Admin Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d4e5e2] pb-6">
-        <div>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#f3f7f6] lg:flex">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#d4e5e2] bg-white lg:flex">
+        <div className="border-b border-[#e8f1ef] px-5 py-5">
+          <p className="text-[11px] font-medium text-[#0a7e8c]">travelespapua.com</p>
+          <p className="mt-0.5 font-display text-base font-semibold text-[#062844]">
+            {isId ? 'Panel Admin' : 'Admin Console'}
+          </p>
+        </div>
+
+        <nav
+          className="flex flex-1 flex-col gap-1 p-3"
+          role="tablist"
+          aria-label="Admin sections"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.key;
+            return (
+              <button
+                key={item.key}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setTab(item.key)}
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#062844] text-white shadow-xs'
+                    : 'text-[#365160] hover:bg-[#edf5f4] hover:text-[#062844]'
+                }`}
+              >
+                <span className="inline-flex min-w-0 items-center gap-2.5">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#a7f3d0]' : 'text-[#5b7683]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {typeof item.count === 'number' && (
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      active ? 'text-white/80' : 'text-[#6c8490]'
+                    }`}
+                  >
+                    {item.key === 'promo'
+                      ? promoDraft.enabled
+                        ? isId
+                          ? 'On'
+                          : 'On'
+                        : 'Off'
+                      : item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="space-y-1.5 border-t border-[#e8f1ef] p-3">
           <button
             type="button"
             onClick={onBackToSite}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0a7e8c] hover:text-[#062844]"
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#365160] transition-colors hover:bg-[#edf5f4] hover:text-[#062844]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.admin.backToSite}
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t.admin.backToSite}</span>
           </button>
-          <h1 className="mt-1 font-display text-2xl font-semibold text-[#062844] sm:text-3xl">
-            {t.admin.portalTitle}
-          </h1>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#c3d9d5] bg-white px-4 py-2 text-sm font-medium text-[#173142] transition-colors hover:bg-[#edf5f4]"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          {t.admin.logoutButton}
-        </button>
-      </div>
-
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          role="status"
-          className={`mt-5 rounded-lg border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'ok'
-              ? 'border-[#cde5da] bg-[#f2faf6] text-[#0f6b49]'
-              : 'border-red-200 bg-red-50 text-red-800'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      {/* Summary Metrics */}
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#d4e5e2] bg-white p-5">
-          <p className="text-xs font-medium text-[#4a6572]">
-            {isId ? 'Total Booking' : 'Total Bookings'}
-          </p>
-          <p className="mt-1 font-display text-2xl font-semibold text-[#062844] tabular-nums">
-            {bookings.length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#d4e5e2] bg-white p-5">
-          <p className="text-xs font-medium text-[#4a6572]">
-            {isId ? 'Menunggu Konfirmasi' : 'Pending Review'}
-          </p>
-          <p className="mt-1 font-display text-2xl font-semibold text-[#0a7e8c] tabular-nums">
-            {pendingCount}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#d4e5e2] bg-white p-5">
-          <p className="text-xs font-medium text-[#4a6572]">
-            {isId ? 'Trip Dikonfirmasi' : 'Confirmed Trips'}
-          </p>
-          <p className="mt-1 font-display text-2xl font-semibold text-[#14845b] tabular-nums">
-            {confirmedCount}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#d4e5e2] bg-white p-5">
-          <p className="text-xs font-medium text-[#4a6572]">
-            {isId ? 'Daftar Tayang' : 'Published Listings'}
-          </p>
-          <p className="mt-1 font-display text-2xl font-semibold text-[#062844] tabular-nums">
-            {catalog.trips.length + catalog.homestays.length + catalog.diving.length}
-          </p>
-        </div>
-      </div>
-
-      {/* Section Tabs */}
-      <div
-        className="mt-8 flex flex-wrap gap-1 rounded-xl bg-[#e6f1ef] p-1"
-        role="tablist"
-        aria-label="Admin sections"
-      >
-        {(
-          [
-            { key: 'bookings', label: t.admin.tabBookings },
-            { key: 'trips', label: t.admin.tabTrips },
-            { key: 'homestays', label: t.admin.tabHomestays },
-            { key: 'diving', label: t.admin.tabDiving },
-            { key: 'promo', label: t.admin.tabPromo },
-          ] as const
-        ).map((item) => (
           <button
-            key={item.key}
-            role="tab"
             type="button"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
-              tab === item.key
-                ? 'bg-white text-[#062844] shadow-sm'
-                : 'text-[#4a6572] hover:text-[#062844]'
-            }`}
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
           >
-            {item.label}
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t.admin.logoutButton}</span>
           </button>
-        ))}
-      </div>
+        </div>
+      </aside>
 
-      {/* Bookings Table */}
+      {/* Main Content Workspace */}
+      <main className="min-w-0 flex-1">
+        {/* Top Context Header */}
+        <div className="border-b border-[#d4e5e2] bg-white px-4 py-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs text-[#4a6572]">
+                <span>Dashboard</span>
+                <span aria-hidden="true">/</span>
+                <span className="font-medium text-[#062844]">{activeNavMeta.label}</span>
+              </div>
+              <h1 className="mt-0.5 font-display text-xl font-semibold text-[#062844] sm:text-2xl">
+                {activeNavMeta.label}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#4a6572]">{tabSubtitle[tab]}</p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={refreshing}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#c3d9d5] bg-white px-3 text-xs font-semibold text-[#062844] transition-colors hover:bg-[#edf5f4] disabled:opacity-60 whitespace-nowrap"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isId ? 'Segarkan' : 'Refresh'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onBackToSite}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#c3d9d5] bg-white px-3 text-xs font-semibold text-[#062844] transition-colors hover:bg-[#edf5f4] lg:hidden whitespace-nowrap"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isId ? 'Situs' : 'Site'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 lg:hidden whitespace-nowrap"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.admin.logoutButton}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile / Tablet Tab Bar */}
+          <div
+            className="mt-4 flex gap-1.5 overflow-x-auto pb-0.5 lg:hidden"
+            role="tablist"
+            aria-label="Admin sections mobile"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => setTab(item.key)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#062844] text-white'
+                      : 'border border-[#d4e5e2] bg-[#f6faf9] text-[#365160] hover:bg-[#e8f2f0]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {item.key !== 'promo' && typeof item.count === 'number' && (
+                    <span
+                      className={`font-mono text-[10px] tabular-nums ${
+                        active ? 'text-white/80' : 'text-[#6c8490]'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-5xl px-3 py-4 sm:px-5 sm:py-5 lg:px-6">
+          {/* Feedback Toast Banner */}
+          {feedback && (
+            <div
+              role="status"
+              className={`mb-4 flex items-center justify-between gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs font-medium ${
+                feedback.type === 'ok'
+                  ? 'border-[#cde5da] bg-[#f2faf6] text-[#0f6b49]'
+                  : 'border-red-200 bg-red-50 text-red-800'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {feedback.type === 'ok' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                {feedback.text}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Dismiss notification"
+                className="rounded p-0.5 opacity-70 transition-opacity hover:opacity-100"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
+          {/* Bookings Overview: Compact KPIs + Filterable Table */}
       {tab === 'bookings' && (
-        <section className="mt-6 overflow-hidden rounded-2xl border border-[#d4e5e2] bg-white">
+        <>
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
+            <div className="rounded-lg border border-[#d4e5e2] bg-white p-3 sm:p-3.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] font-medium text-[#4a6572]">
+                  {isId ? 'Total Booking' : 'Total Bookings'}
+                </p>
+                <CalendarCheck className="h-3.5 w-3.5 shrink-0 text-[#5b7683]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 font-display text-lg font-semibold text-[#062844] tabular-nums sm:text-xl">
+                {bookings.length}
+              </p>
+              <p className="mt-0.5 text-[10px] text-[#6c8490] tabular-nums">
+                {catalog.trips.length + catalog.homestays.length + catalog.diving.length}{' '}
+                {isId ? 'paket tayang' : 'published listings'}
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-[#d4e5e2] bg-white p-3 sm:p-3.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] font-medium text-[#4a6572]">
+                  {isId ? 'Menunggu Konfirmasi' : 'Pending Review'}
+                </p>
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#d97706]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 font-display text-lg font-semibold text-[#062844] tabular-nums sm:text-xl">
+                {pendingCount}
+              </p>
+              <p className="mt-0.5 text-[10px] text-[#6c8490]">
+                {pendingCount > 0
+                  ? isId
+                    ? 'Perlu ditinjau admin'
+                    : 'Awaiting review'
+                  : isId
+                    ? 'Semua tertangani'
+                    : 'All caught up'}
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-[#d4e5e2] bg-white p-3 sm:p-3.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] font-medium text-[#4a6572]">
+                  {isId ? 'Dikonfirmasi' : 'Confirmed'}
+                </p>
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#14845b]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 font-display text-lg font-semibold text-[#14845b] tabular-nums sm:text-xl">
+                {confirmedCount}
+              </p>
+              <p className="mt-0.5 text-[10px] text-[#6c8490] tabular-nums">
+                {cancelledCount} {isId ? 'dibatalkan' : 'cancelled'}
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-[#d4e5e2] bg-white p-3 sm:p-3.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] font-medium text-[#4a6572]">
+                  {isId ? 'Omzet Dikonfirmasi' : 'Confirmed Revenue'}
+                </p>
+                <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#0a7e8c]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 whitespace-nowrap font-mono text-xs font-semibold text-[#062844] tabular-nums sm:text-sm lg:text-base">
+                {formatIdr(confirmedRevenueIdr)}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] text-[#6c8490] tabular-nums">
+                {formatUsd(confirmedRevenueIdr)}
+              </p>
+            </div>
+          </div>
+
+          <section className="mt-4 overflow-hidden rounded-xl border border-[#d4e5e2] bg-white">
+          <div className="flex flex-col gap-2.5 border-b border-[#e8f1ef] p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
+            <div className="flex w-full gap-0.5 overflow-x-auto rounded-lg bg-[#f3f7f6] p-1 sm:inline-flex sm:w-auto sm:gap-1">
+              {(
+                [
+                  { key: 'all', label: isId ? 'Semua' : 'All', count: bookings.length },
+                  { key: 'pending', label: 'Pending', count: pendingCount },
+                  { key: 'confirmed', label: 'Confirmed', count: confirmedCount },
+                  { key: 'cancelled', label: 'Cancelled', count: cancelledCount },
+                ] as const
+              ).map((item) => {
+                const active = bookingStatusFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setBookingStatusFilter(item.key)}
+                    className={`rounded-md px-1.5 py-1 text-[10px] font-semibold transition-colors whitespace-nowrap sm:px-2 sm:text-[11px] ${
+                      active
+                        ? 'bg-white text-[#062844] shadow-xs'
+                        : 'text-[#4a6572] hover:text-[#062844]'
+                    }`}
+                  >
+                    {item.label}{' '}
+                    <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                      ({item.count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6c8490]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={bookingSearch}
+                onChange={(e) => setBookingSearch(e.target.value)}
+                placeholder={isId ? 'Cari kode, tamu, paket...' : 'Search code, guest, package...'}
+                className="h-8 w-full rounded-lg border border-[#c3d9d5] bg-[#fbfdfd] pl-7 pr-6 text-[11px] text-[#062844] placeholder:text-[#7a929e] focus:border-[#0a7e8c] focus:bg-white focus:outline-none"
+              />
+              {bookingSearch && (
+                <button
+                  type="button"
+                  onClick={() => setBookingSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#4a6572] hover:text-[#062844]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-sm">
-              <thead className="border-b border-[#d4e5e2] bg-[#f6faf9] text-xs font-semibold text-[#4a6572]">
+            <table className="w-full min-w-[700px] text-left text-[11px]">
+              <thead className="border-b border-[#e8f1ef] bg-[#f8fbfa] text-[10px] font-semibold text-[#4a6572]">
                 <tr>
-                  <th className="px-5 py-3.5">Code</th>
-                  <th className="px-5 py-3.5">Guest</th>
-                  <th className="px-5 py-3.5">Package</th>
-                  <th className="px-5 py-3.5">Date</th>
-                  <th className="px-5 py-3.5">Total</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
+                  <th className="px-3 py-2">{isId ? 'Kode' : 'Code'}</th>
+                  <th className="px-3 py-2">{isId ? 'Tamu' : 'Guest'}</th>
+                  <th className="px-3 py-2">{isId ? 'Paket' : 'Package'}</th>
+                  <th className="px-3 py-2">{isId ? 'Tanggal' : 'Date'}</th>
+                  <th className="px-3 py-2 text-right">Total</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">{isId ? 'Aksi' : 'Action'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ebf2f0]">
-                {bookings.length === 0 ? (
+              <tbody className="divide-y divide-[#edf3f2]">
+                {filteredBookings.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-10 text-center text-[#4a6572]">
-                      {t.common.emptyState}
+                    <td colSpan={7} className="px-4 py-8 text-center">
+                      <p className="text-xs text-[#4a6572]">
+                        {bookings.length === 0
+                          ? t.common.emptyState
+                          : isId
+                            ? 'Tidak ada booking yang cocok dengan filter.'
+                            : 'No bookings match your search.'}
+                      </p>
+                      {(bookingStatusFilter !== 'all' || bookingSearch.trim() !== '') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBookingStatusFilter('all');
+                            setBookingSearch('');
+                          }}
+                          className="mt-2.5 rounded-lg border border-[#c3d9d5] bg-white px-3 py-1 text-[11px] font-semibold text-[#062844] hover:bg-[#edf5f4]"
+                        >
+                          {isId ? 'Reset filter' : 'Reset filters'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ) : (
-                  bookings.map((bk) => (
-                    <tr key={bk.id} className="hover:bg-[#f9fcfb]">
-                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-medium text-[#062844] tabular-nums">
+                  filteredBookings.map((bk) => (
+                    <tr key={bk.id} className="transition-colors hover:bg-[#f8fbfa]">
+                      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] font-semibold text-[#062844] tabular-nums">
                         {bk.code}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-2.5">
                         <p className="font-semibold text-[#062844]">{bk.guestName}</p>
-                        <p className="text-xs text-[#4a6572]">
+                        <p className="text-[10px] text-[#5b7683]">
                           {bk.email} · {bk.phone}
                         </p>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-2.5">
                         <p className="font-medium text-[#173142]">{bk.itemTitle}</p>
-                        <p className="text-xs text-[#4a6572]">
-                          {bk.category} · {bk.guests} guests
-                          {bk.category === 'homestay' ? ` · ${bk.nights} nights` : ''}
+                        <p className="text-[10px] text-[#5b7683]">
+                          {bk.category} · {bk.guests} {isId ? 'tamu' : 'guests'}
+                          {bk.category === 'homestay'
+                            ? ` · ${bk.nights} ${isId ? 'malam' : 'nights'}`
+                            : ''}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-[#173142] tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[10px] text-[#365160] tabular-nums">
                         {bk.checkInDate}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-mono text-xs font-semibold text-[#062844] tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                        <p className="font-mono text-[11px] font-semibold text-[#062844] tabular-nums">
                           {formatIdr(bk.totalIdr)}
                         </p>
-                        <p className="font-mono text-xs text-[#4a6572] tabular-nums">
+                        <p className="font-mono text-[10px] text-[#6c8490] tabular-nums">
                           {formatUsd(bk.totalIdr)}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
+                      <td className="whitespace-nowrap px-3 py-2.5">
                         <select
                           aria-label={`Status for booking ${bk.code}`}
                           value={bk.status}
                           onChange={(e) =>
                             handleUpdateBookingStatus(bk.id, e.target.value as BookingStatus)
                           }
-                          className="rounded-md border border-[#c3d9d5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#062844]"
+                          className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors focus:outline-none ${
+                            bk.status === 'confirmed'
+                              ? 'border-[#b9dfd0] bg-[#f1faf5] text-[#0f6b49]'
+                              : bk.status === 'cancelled'
+                                ? 'border-red-200 bg-red-50 text-red-700'
+                                : 'border-[#ecd8b1] bg-[#fffaf0] text-[#92580e]'
+                          }`}
                         >
                           <option value="pending">Pending</option>
                           <option value="confirmed">Confirmed</option>
                           <option value="cancelled">Cancelled</option>
                         </select>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => handleDeleteBooking(bk.id)}
                           aria-label={`Delete booking ${bk.code}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4a6572] transition-colors hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5b7683] transition-colors hover:bg-red-50 hover:text-red-700"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </td>
                     </tr>
@@ -1103,16 +1513,17 @@ export function AdminPanel({
               </tbody>
             </table>
           </div>
-        </section>
+          </section>
+        </>
       )}
 
       {/* Trips Manager */}
       {tab === 'trips' && (
-        <section className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-[#062844]">
-              {t.admin.tabTrips}
-            </h2>
+        <section>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#4a6572] tabular-nums">
+              {catalog.trips.length} {isId ? 'paket trip terdaftar' : 'trip packages listed'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -1136,55 +1547,57 @@ export function AdminPanel({
                   itinerary: [],
                 });
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#14845b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f6b49]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14845b] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f6b49]"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Trip
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {isId ? 'Tambah Trip' : 'Add Trip'}
             </button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {catalog.trips.map((trip) => (
               <div
                 key={trip.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-[#d4e5e2] bg-white"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white transition-shadow duration-200 hover:shadow-md"
               >
-                <div className="h-40 w-full overflow-hidden">
+                <div className="h-32 w-full overflow-hidden">
                   <ResilientImage
                     src={trip.imageUrl}
-                    alt={trip.title.en}
-                    className="h-full w-full object-cover"
-                    fallbackLabel={trip.title.en}
+                    alt={trip.title.en || trip.title.id}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    fallbackLabel={trip.title.id}
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="text-xs text-[#4a6572]">
-                    {trip.location} · {trip.nights} nights
+                <div className="flex flex-1 flex-col p-3.5">
+                  <p className="truncate text-[11px] text-[#5b7683]">
+                    {trip.featured ? `${isId ? 'Unggulan' : 'Featured'} · ` : ''}
+                    {trip.location} · {trip.nights} {isId ? 'malam' : 'nights'}
                   </p>
-                  <h3 className="mt-1 font-semibold text-[#062844]">{trip.title.id}</h3>
-                  <p className="mt-1 font-mono text-sm font-semibold text-[#0a7e8c] tabular-nums">
+                  <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#062844]">
+                    {trip.title.id}
+                  </h3>
+                  <p className="mt-1 font-mono text-xs font-semibold text-[#0a7e8c] tabular-nums">
                     {formatIdr(trip.priceIdr)}
                   </p>
-                  <div className="mt-auto flex items-center justify-end gap-2 pt-4">
+                  <div className="mt-auto flex items-center gap-1.5 pt-3">
                     <button
                       type="button"
                       onClick={() => {
                         setIsNewTrip(false);
                         setEditingTrip(JSON.parse(JSON.stringify(trip)) as TripPackage);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#c3d9d5] px-3 py-1.5 text-xs font-medium text-[#062844] hover:bg-[#f2f9fa]"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#c3d9d5] px-2.5 py-1.5 text-xs font-medium text-[#062844] transition-colors hover:bg-[#f2f9fa]"
                     >
-                      <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Edit2 className="h-3 w-3" aria-hidden="true" />
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteTrip(trip.id)}
                       aria-label={`Delete trip ${trip.title.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      className="inline-flex items-center justify-center rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Delete
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1196,11 +1609,12 @@ export function AdminPanel({
 
       {/* Akomodasi Manager */}
       {tab === 'homestays' && (
-        <section className="mt-6">
+        <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold text-[#062844]">
-              {t.admin.tabHomestays}
-            </h2>
+            <p className="text-xs font-medium text-[#4a6572] tabular-nums">
+              {catalog.homestays.length}{' '}
+              {isId ? 'akomodasi terdaftar' : 'accommodations listed'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -1230,9 +1644,9 @@ export function AdminPanel({
                   distanceNote: '35 mnt speedboat dari Waisai',
                 });
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#14845b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f6b49]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14845b] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f6b49]"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               {isId ? 'Tambah Akomodasi' : 'Add Accommodation'}
             </button>
           </div>
@@ -1244,7 +1658,7 @@ export function AdminPanel({
               return (
                 <div
                   key={stay.id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white"
+                  className="flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white transition-shadow duration-200 hover:shadow-md"
                 >
                   <div className="relative h-28 w-full overflow-hidden">
                     <ResilientImage
@@ -1309,11 +1723,12 @@ export function AdminPanel({
 
       {/* Diving Manager */}
       {tab === 'diving' && (
-        <section className="mt-6">
+        <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold text-[#062844]">
-              {t.admin.tabDiving}
-            </h2>
+            <p className="text-xs font-medium text-[#4a6572] tabular-nums">
+              {catalog.diving.length}{' '}
+              {isId ? 'paket snorkeling & diving terdaftar' : 'packages listed'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -1345,10 +1760,10 @@ export function AdminPanel({
                   gearIncluded: true,
                 });
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#14845b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f6b49]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14845b] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f6b49]"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {isId ? 'Tambah Paket Diving' : 'Add Diving'}
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {isId ? 'Tambah Snorkeling / Diving' : 'Add Snorkeling / Diving'}
             </button>
           </div>
 
@@ -1359,7 +1774,7 @@ export function AdminPanel({
               return (
                 <div
                   key={dive.id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white"
+                  className="flex flex-col overflow-hidden rounded-xl border border-[#d4e5e2] bg-white transition-shadow duration-200 hover:shadow-md"
                 >
                   <div className="relative h-28 w-full overflow-hidden">
                     <ResilientImage
@@ -1369,7 +1784,11 @@ export function AdminPanel({
                       fallbackLabel={dive.title.id}
                     />
                     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-2">
-                      <span className="rounded-md bg-[#0a7e8c]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-white ${
+                          subtype === 'snorkeling' ? 'bg-[#14845b]/90' : 'bg-[#0a7e8c]/90'
+                        }`}
+                      >
                         {DIVE_TYPE_LABELS[subtype]}
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white tabular-nums">
@@ -1380,7 +1799,9 @@ export function AdminPanel({
                   </div>
                   <div className="flex flex-1 flex-col p-3">
                     <p className="truncate text-[10px] text-[#4a6572]">
-                      {dive.site} · {dive.divesCount} dives · {dive.maxDepthMeters}m
+                      {subtype === 'snorkeling'
+                        ? `${dive.site} · ${dive.divesCount} spot`
+                        : `${dive.site} · ${dive.divesCount} dives · ${dive.maxDepthMeters}m`}
                     </p>
                     <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#062844]">
                       {dive.title.id}
@@ -1424,190 +1845,265 @@ export function AdminPanel({
         </section>
       )}
 
-      {/* Popup Promo Manager */}
+      {/* Popup Promo Manager with Live Preview */}
       {tab === 'promo' && (
-        <form
-          onSubmit={handleSavePromo}
-          className="mt-6 max-w-3xl space-y-5 rounded-2xl border border-[#d4e5e2] bg-white p-6"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-[#062844]">
-              Popup Promo Settings
-            </h2>
-            <label className="flex items-center gap-2 text-sm font-medium text-[#062844]">
-              <input
-                type="checkbox"
-                checked={promoDraft.enabled}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({ ...p, enabled: e.target.checked }))
-                }
-                className="h-4 w-4 accent-[#14845b]"
-              />
-              Enable Popup
-            </label>
-          </div>
+        <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+          <form
+            onSubmit={handleSavePromo}
+            className="space-y-4 rounded-xl border border-[#d4e5e2] bg-white p-4 sm:p-5 lg:col-span-7"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8f1ef] pb-4">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#062844]">
+                  {isId ? 'Pengaturan Promo & Popup' : 'Promo & Popup Settings'}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#5b7683]">
+                  {isId
+                    ? 'Perubahan langsung terlihat pada pratinjau di samping.'
+                    : 'Changes reflect immediately in the live preview.'}
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-[#062844]">
+                <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-[#c9dad7] transition-colors has-[:checked]:bg-[#14845b]">
+                  <input
+                    type="checkbox"
+                    checked={promoDraft.enabled}
+                    onChange={(e) =>
+                      setPromoDraft((p) => ({ ...p, enabled: e.target.checked }))
+                    }
+                    className="peer sr-only"
+                  />
+                  <span className="h-3.5 w-3.5 translate-x-1 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4.5" />
+                </span>
+                {promoDraft.enabled ? (isId ? 'Aktif' : 'Enabled') : isId ? 'Nonaktif' : 'Disabled'}
+              </label>
+            </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-[#062844]">
-                Headline (Indonesian)
-              </label>
-              <input
-                type="text"
-                value={promoDraft.title.id}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({
-                    ...p,
-                    title: { ...p.title, id: e.target.value },
-                  }))
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#062844]">
-                Headline (English)
-              </label>
-              <input
-                type="text"
-                value={promoDraft.title.en}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({
-                    ...p,
-                    title: { ...p.title, en: e.target.value },
-                  }))
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#062844]">
-                Linked Trip
-              </label>
-              <select
-                value={promoDraft.tripId}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({ ...p, tripId: e.target.value }))
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] bg-white px-3 py-2 text-sm"
-              >
-                {catalog.trips.map((tr) => (
-                  <option key={tr.id} value={tr.id}>
-                    {tr.title.id}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-[#062844]">
-                  Discount (%)
+                  {isId ? 'Judul Promo (ID)' : 'Headline (Indonesian)'}
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={promoDraft.discountPercent}
+                  type="text"
+                  value={promoDraft.title.id}
                   onChange={(e) =>
                     setPromoDraft((p) => ({
                       ...p,
-                      discountPercent: Number(e.target.value),
+                      title: { ...p.title, id: e.target.value },
                     }))
                   }
-                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm focus:border-[#0a7e8c] focus:outline-none"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#062844]">
-                  Valid Until
+                  {isId ? 'Judul Promo (EN)' : 'Headline (English)'}
                 </label>
                 <input
-                  type="date"
-                  value={promoDraft.validUntil}
+                  type="text"
+                  value={promoDraft.title.en}
                   onChange={(e) =>
-                    setPromoDraft((p) => ({ ...p, validUntil: e.target.value }))
+                    setPromoDraft((p) => ({
+                      ...p,
+                      title: { ...p.title, en: e.target.value },
+                    }))
                   }
-                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm focus:border-[#0a7e8c] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#062844]">
+                  {isId ? 'Trip Terkait' : 'Linked Trip'}
+                </label>
+                <select
+                  value={promoDraft.tripId}
+                  onChange={(e) =>
+                    setPromoDraft((p) => ({ ...p, tripId: e.target.value }))
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] bg-white px-3 py-2 text-sm focus:border-[#0a7e8c] focus:outline-none"
+                >
+                  {catalog.trips.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.title.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#062844]">
+                    {isId ? 'Diskon (%)' : 'Discount (%)'}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={promoDraft.discountPercent}
+                    onChange={(e) =>
+                      setPromoDraft((p) => ({
+                        ...p,
+                        discountPercent: Number(e.target.value),
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm tabular-nums focus:border-[#0a7e8c] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#062844]">
+                    {isId ? 'Berlaku s/d' : 'Valid Until'}
+                  </label>
+                  <input
+                    type="date"
+                    value={promoDraft.validUntil}
+                    onChange={(e) =>
+                      setPromoDraft((p) => ({ ...p, validUntil: e.target.value }))
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm tabular-nums focus:border-[#0a7e8c] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#062844]">
+                  {isId ? 'Deskripsi (ID)' : 'Description (Indonesian)'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={promoDraft.subtitle.id}
+                  onChange={(e) =>
+                    setPromoDraft((p) => ({
+                      ...p,
+                      subtitle: { ...p.subtitle, id: e.target.value },
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm focus:border-[#0a7e8c] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#062844]">
+                  {isId ? 'Deskripsi (EN)' : 'Description (English)'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={promoDraft.subtitle.en}
+                  onChange={(e) =>
+                    setPromoDraft((p) => ({
+                      ...p,
+                      subtitle: { ...p.subtitle, en: e.target.value },
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm focus:border-[#0a7e8c] focus:outline-none"
                 />
               </div>
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#062844]">
-                Description (Indonesian)
+                {isId ? 'Foto Promo' : 'Popup Image'}
               </label>
-              <textarea
-                rows={2}
-                value={promoDraft.subtitle.id}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({
-                    ...p,
-                    subtitle: { ...p.subtitle, id: e.target.value },
-                  }))
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
-              />
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                <div className="h-20 w-32 overflow-hidden rounded-lg border border-[#d4e5e2]">
+                  <ResilientImage
+                    src={promoDraft.imageUrl}
+                    alt="Promo preview"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#0a7e8c] px-4 py-2 text-xs font-semibold text-[#0a7e8c] transition-colors hover:bg-[#e0f2f4]">
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  {uploading
+                    ? isId
+                      ? 'Mengunggah...'
+                      : 'Uploading...'
+                    : isId
+                      ? 'Unggah Foto'
+                      : 'Upload Photo'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleImageUpload(file, (url) =>
+                        setPromoDraft((p) => ({ ...p, imageUrl: url }))
+                      );
+                    }}
+                  />
+                </label>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#062844]">
-                Description (English)
-              </label>
-              <textarea
-                rows={2}
-                value={promoDraft.subtitle.en}
-                onChange={(e) =>
-                  setPromoDraft((p) => ({
-                    ...p,
-                    subtitle: { ...p.subtitle, en: e.target.value },
-                  }))
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#c3d9d5] px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#062844]">
-              Popup Image
-            </label>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
-              <div className="h-20 w-32 overflow-hidden rounded-lg border border-[#d4e5e2]">
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={uploading}
+                className="rounded-lg bg-[#14845b] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0f6b49] disabled:opacity-60"
+              >
+                {isId ? 'Simpan Pengaturan Promo' : 'Save Promo Popup'}
+              </button>
+            </div>
+          </form>
+
+          {/* Live Promo Card Preview */}
+          <div className="lg:col-span-5">
+            <p className="mb-2 text-xs font-semibold text-[#4a6572]">
+              {isId ? 'Pratinjau Popup Pengunjung' : 'Live Visitor Popup Preview'}
+            </p>
+            <div className="overflow-hidden rounded-2xl border border-[#d4e5e2] bg-white shadow-sm">
+              <div className="relative h-36 w-full bg-[#062844]">
                 <ResilientImage
                   src={promoDraft.imageUrl}
-                  alt="Promo preview"
-                  className="h-full w-full object-cover"
+                  alt={promoDraft.title.id || 'Promo preview'}
+                  className="h-full w-full object-cover object-center"
+                  fallbackLabel={promoDraft.title.id || 'Promo'}
                 />
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#0a7e8c] px-4 py-2 text-xs font-semibold text-[#0a7e8c] hover:bg-[#e0f2f4]">
-                <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                {uploading ? 'Uploading...' : 'Upload Photo'}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="sr-only"
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    handleImageUpload(file, (url) =>
-                      setPromoDraft((p) => ({ ...p, imageUrl: url }))
-                    );
-                  }}
-                />
-              </label>
+              <div className="p-4">
+                <p className="text-[11px] font-medium text-[#0a7e8c]">
+                  {t.modal.promoLabel}
+                  {promoDraft.discountPercent > 0
+                    ? ` · ${t.modal.discountOff} ${promoDraft.discountPercent}%`
+                    : ''}
+                </p>
+                <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-[#062844]">
+                  {promoDraft.title.id || (isId ? 'Judul promo' : 'Promo title')}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#4a6572]">
+                  {promoDraft.subtitle.id ||
+                    (isId ? 'Deskripsi promo akan tampil di sini.' : 'Promo description appears here.')}
+                </p>
+                <p className="mt-2.5 font-mono text-[11px] text-[#4a6572] tabular-nums">
+                  {t.modal.validUntil}: {promoDraft.validUntil || '-'}
+                </p>
+                <div className="mt-4 flex items-center justify-between border-t border-[#e8f1ef] pt-3 text-xs">
+                  <span className="font-medium text-[#4a6572]">
+                    Status:{' '}
+                    <span
+                      className={
+                        promoDraft.enabled
+                          ? 'font-semibold text-[#14845b]'
+                          : 'font-semibold text-[#6c8490]'
+                      }
+                    >
+                      {promoDraft.enabled ? (isId ? 'Aktif' : 'Active') : isId ? 'Nonaktif' : 'Paused'}
+                    </span>
+                  </span>
+                  <span className="rounded-lg bg-[#14845b] px-3 py-1.5 text-[11px] font-semibold text-white">
+                    {promoDraft.ctaLabel.id || (isId ? 'Klaim Promo' : 'Claim Offer')}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-
-          <button
-            type="submit"
-            disabled={uploading}
-            className="rounded-lg bg-[#14845b] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
-          >
-            Save Promo Popup
-          </button>
-        </form>
+        </div>
       )}
+
+        </div>
+      </main>
 
       {/* Trip Edit/Add Modal */}
       {editingTrip && (
@@ -2095,11 +2591,11 @@ export function AdminPanel({
               <h3 className="font-display text-xl font-semibold text-[#062844]">
                 {isNewDive
                   ? isId
-                    ? 'Tambah Paket Diving'
-                    : 'Add Diving Package'
+                    ? 'Tambah Paket Snorkeling / Diving'
+                    : 'Add Snorkeling / Diving Package'
                   : isId
-                    ? 'Edit Paket Diving'
-                    : 'Edit Diving Package'}
+                    ? 'Edit Paket Snorkeling / Diving'
+                    : 'Edit Snorkeling / Diving Package'}
               </h3>
               <button
                 type="button"
@@ -2147,7 +2643,7 @@ export function AdminPanel({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#062844]">
-                    {isId ? 'Jenis Paket Diving' : 'Dive Package Type'}
+                    {isId ? 'Jenis Paket' : 'Package Type'}
                   </label>
                   <select
                     value={editingDive.diveType || 'fundive'}
@@ -2159,6 +2655,7 @@ export function AdminPanel({
                     }
                     className="mt-1 w-full rounded-lg border border-[#c3d9d5] bg-white px-3 py-2 text-sm"
                   >
+                    <option value="snorkeling">Snorkeling</option>
                     <option value="fundive">Fun Dive</option>
                     <option value="course">Kursus / Course</option>
                     <option value="liveaboard">Liveaboard / Safari</option>
@@ -2229,7 +2726,7 @@ export function AdminPanel({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#062844]">
-                      Dives
+                      {editingDive.diveType === 'snorkeling' ? 'Spots' : 'Dives'}
                     </label>
                     <input
                       type="number"
@@ -2251,7 +2748,7 @@ export function AdminPanel({
                     </label>
                     <input
                       type="number"
-                      min={5}
+                      min={1}
                       max={50}
                       value={editingDive.maxDepthMeters}
                       onChange={(e) =>
@@ -2377,12 +2874,12 @@ export function AdminPanel({
                 disabled={uploading}
                 className="rounded-lg bg-[#14845b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0f6b49] disabled:opacity-60"
               >
-                {isId ? 'Simpan Diving' : 'Save Diving'}
+                {isId ? 'Simpan Paket' : 'Save Package'}
               </button>
             </div>
           </form>
         </div>
       )}
-    </main>
+    </div>
   );
 }
